@@ -132,6 +132,6 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 - **A**：國安局 2025 年每日約 263 萬次侵擾；IBM 2026 外洩平均成本 499 萬美元、247 天。
 - **B**：ML 分級缺攻擊鏈脈絡；LLM 推理策略漏判 ≥ 40.4% 且易過早結案；自動化自滿。
 - **C**：AI SOC Analyst Agent，對事件做 TP / BP / FP 分級並明確決定何時交給人。
-- **D**：ReAct Planner + `IsSufficient`（兩者為設計，尚未實作）+ GBDT/SHAP + ATT&CK/NIST RAG + R1–R5 + 證據融合與升級。
+- **D**：ReAct Planner + `IsSufficient`（兩者為設計，尚未實作）+ GBDT/SHAP + ATT&CK RAG + R1–R5 + 證據融合與升級。
 - **E**：Microsoft GUIDE（707,108 起事件、5,769 個組織）；E1–E4 + 消融，與多數類別、detector 規則、純 GBDT、純 LLM 比較。
-- **F**：GBDT Macro-F1 0.780，Conformal 門檻 MR 25.5% → 14.9%（ER 9.5%）；純 LLM 把 98% 判為 TP，Agent 以 8.0% 升級率把 MR 從 27.0% 降到 18.9%，但不用 LLM 的 Conformal 門檻以 6.0% 就達到相同 MR。
+- **F**：GBDT Macro-F1 0.780，Conformal 門檻 MR 25.5% → 14.9%（ER 9.5%）；純 LLM 把 98% 判為 TP，Agent 以 8.0% 升級率把 MR 從 27.0% 降到 18.9%，但不用 LLM 的 Conformal 門檻以 6.0% 就達到相同 MR。新公司標註 10 起後 F1 0.447 → 0.848；以公司為單位校準，平均 MR 14.6%（目標 15%，ER 29%）。
