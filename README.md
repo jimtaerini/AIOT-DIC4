@@ -7,6 +7,8 @@
 
 本 repo 是投稿 **ICEIB 2027**（7th International Conference on Electronic Communications, Internet of Things and Big Data，2027 年 4 月 23–25 日，淡江大學）的論文工作區。論文依 **2020 A-Z SOP** 撰寫，每個章節由一個編號的 OpenSpec 變更管理；原始專題資料保存在 `AIOT-DIC3-ProjectRefactor/`。
 
+**🖥️ Demo 網站**：<https://jimtaerini.github.io/AIOT-DIC4/>（重播 150 個測試事件的真實實驗紀錄：證據、GBDT 機率、SHAP、LLM 判斷、升級決策與報告；可調整升級門檻。不會即時呼叫 LLM。）
+
 ---
 
 ## 📁 專案目錄結構
@@ -25,6 +27,9 @@ AIOT-DIC4/
 │   ├── main.tex                           # IEEEtran 論文原始檔（Overleaf 編譯）
 │   ├── main.txt                           # main.tex 的逐位元組副本
 │   └── check_a2z.py                       # A2Z / 章節 / 引用 / 同步 / 投稿阻礙檢查
+├── docs/                                  # Demo 網站（GitHub Pages，從 main 分支的 /docs 發布）
+│   ├── index.html                         # 單頁網站，無外部相依套件
+│   └── data.js                            # 由 experiments/build_demo_data.py 產生
 ├── my_ref/                                # 寫作依據
 │   ├── README.md                          # 領域事實摘要：論文數字與主張的唯一來源
 │   ├── A2Z outline example.pdf / .md      # 2020 A-Z SOP
@@ -87,6 +92,7 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 ../.venv/bin/python experiments/e4_report_quality.py          # 論文 E3：報告品質
 ../.venv/bin/python experiments/e5_cost.py                    # 論文 E4：成本
 ../.venv/bin/python experiments/e1h_ablation.py               # 消融
+../.venv/bin/python experiments/build_demo_data.py            # Demo 網站資料（讀快取，不呼叫 API；會核對論文數字）
 ```
 
 ---

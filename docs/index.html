@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI SOC Analyst Agent Demo</title>
+<meta name="description" content="AI SOC 分級代理的互動展示：150 個真實資安事件的證據、機率、LLM 判斷與升級決策。">
+<style>
+:root{color-scheme:light;--page:#f6f7f8;--surface:#fff;--line:#dfe2e5;--ink:#191919;--ink2:#5c6166;--accent:#1b64be;--sel:#e8f1fc;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--warn:#fbb315;--crit:#dc3c3d;--good:#0aac23}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--surface:#191919;--line:#343638;--ink:#efefef;--ink2:#a3a6a9;--accent:#84b9f3;--sel:#1c2c40;
+--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main,header,footer{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding-top:36px}
+h1{font-size:30px;line-height:1.25;margin:0 0 10px;text-wrap:balance}
+h2{font-size:21px;margin:44px 0 6px}
+h3{font-size:15px;margin:22px 0 8px}
+p{margin:0 0 10px;max-width:72ch}
+.sub,.note{color:var(--ink2)} .note{font-size:14px}
+a{color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.policy{padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 32px;align-items:start}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;padding:7px 13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--accent);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--s1)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile b{display:block;font-size:25px;line-height:1.25;font-weight:650;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--ink2);display:block;line-height:1.45}
+.work{display:grid;grid-template-columns:350px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.queue{display:flex;flex-direction:column;max-height:820px}
+.filters{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px;font-size:14px}
+select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);width:100%}
+#list{overflow:auto;margin:0;padding:0;list-style:none}
+#list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;padding:10px 12px;cursor:pointer}
+#list button:hover{background:var(--page)}
+#list button[aria-current=true]{background:var(--sel)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.row small{color:var(--ink2);font-size:13px}
+.id{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.st{font-size:13px;white-space:nowrap}
+.st::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--ink2)}
+.st.esc::before{background:var(--warn);border-radius:2px}
+.st.miss::before{background:var(--crit);border-radius:0;transform:rotate(45deg)}
+.detail{padding:20px 22px;min-width:0}
+.detail h2{margin:0 0 4px;font-size:20px}
+.verdict{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0;padding:12px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.verdict span{display:block;font-size:13px;color:var(--ink2)} .verdict b{font-size:17px}
+.why{background:var(--page);border-radius:6px;padding:10px 14px;font-size:15px}
+.bar{display:grid;grid-template-columns:var(--lab,150px) minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:14px;margin:5px 0}
+.track{height:14px;position:relative}
+.fill{position:absolute;top:0;bottom:0;background:var(--s1);border-radius:0 4px 4px 0;min-width:1px}
+.fill.neg{border-radius:4px 0 0 4px}
+.num{font-variant-numeric:tabular-nums}
+.bar .num{text-align:right}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:13px;white-space:nowrap}
+td.num,th.num{text-align:right}
+code{font-size:13px;overflow-wrap:anywhere}
+ol,ul{padding-left:22px;margin:6px 0}
+li{margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two>.panel{padding:18px 20px}
+.two h3{margin-top:0}
+svg text{fill:var(--ink2);font-size:12px}
+.key{display:flex;gap:18px;font-size:13px;color:var(--ink2);margin-bottom:4px;flex-wrap:wrap}
+.key i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:6px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:13px;line-height:1.5;padding:6px 10px;border-radius:5px;display:none;z-index:9;white-space:pre}
+details{margin-top:10px;font-size:14px} summary{cursor:pointer;color:var(--accent)}
+footer{padding-top:32px;padding-bottom:48px}
+@media(max-width:860px){.policy,.work,.two{grid-template-columns:minmax(0,1fr)}.queue{max-height:380px}.verdict{grid-template-columns:1fr 1fr}.bar{--lab:112px}h1{font-size:25px}.detail{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+<h1>AI 資安分析師代理：什麼時候該交給人？</h1>
+<p>資安中心每天有大量警報。這個代理結合機器學習（GBDT）與大型語言模型（LLM），把事件判成真實攻擊（TP）、良性事件（BP）或誤報（FP），沒把握時就升級給分析師。</p>
+<p class="note">以下是論文實驗的真實紀錄重播，共 150 個來自 Microsoft GUIDE 公開資料集的測試事件。網頁不會即時分析新事件，也不會呼叫 LLM。資料已匿名，所以看不到主機名稱或 IP。</p>
+</header>
+<main>
+<h2>選擇升級方式，看看哪些事件會交給人</h2>
+<section class="panel policy" aria-label="升級方式">
+<div>
+<div class="seg" role="group" aria-label="升級方式">
+<button id="mAgent">LLM 意見衝突</button><button id="mCrc">攻擊機率門檻</button>
+</div>
+<p id="mDesc" class="note" style="margin-top:10px"></p>
+<div id="slideBox">
+<label for="lam">門檻 λ = <b id="lamV" class="num"></b></label>
+<input id="lam" type="range" min="0" max="0.5" step="0.005">
+<div class="seg" role="group" aria-label="漏報目標" id="alphas"></div>
+<p class="note" style="margin:8px 0 0">按鈕是以驗證資料校準出的門檻，對應漏報率目標。</p>
+</div>
+</div>
+<div>
+<div class="tiles" aria-live="polite">
+<div class="tile"><b id="tMr"></b><span>漏報率<br><span id="tMrN"></span></span></div>
+<div class="tile"><b id="tEr"></b><span>升級率<br><span id="tErN"></span></span></div>
+<div class="tile"><b id="tAcc"></b><span>自動結案正確率<br><span id="tAccN"></span></span></div>
+</div>
+<p class="note" id="big" style="margin-top:12px"></p>
+</div>
+</section>
+
+<div class="work">
+<section class="panel queue" aria-label="事件佇列">
+<div class="filters">
+<div class="row"><b>事件佇列</b><span id="cnt" class="note"></span></div>
+<select id="fS" aria-label="依處理結果篩選"><option value="">全部處理結果</option><option value="esc">升級給人</option><option value="auto">自動結案</option><option value="miss">漏掉的攻擊</option></select>
+<select id="fR" aria-label="依報告篩選"><option value="">全部事件</option><option value="1">只看有分析報告的（50 個）</option></select>
+</div>
+<ul id="list"></ul>
+</section>
+<section class="panel detail" id="detail" aria-label="事件內容"></section>
+</div>
+
+<h2>漏報與人力的取捨</h2>
+<p>門檻越低，漏掉的攻擊越少，但要人看的事件越多。這條曲線來自完整測試集，共 303,220 個事件。</p>
+<section class="panel" style="padding:18px 20px">
+<div class="key"><span><i style="background:var(--s1)"></i>漏報率</span><span><i style="background:var(--s2)"></i>升級率</span></div>
+<div id="curve"></div>
+<details><summary>看數字表格</summary><div class="scroll"><table id="curveT"></table></div></details>
+</section>
+
+<h2>實驗發現</h2>
+<div class="two">
+<section class="panel"><h3>誰判得準？（150 個事件的 Macro-F1）</h3><div id="f1"></div>
+<p class="note">單靠 LLM 幾乎把所有事件都判成攻擊。準確度來自用真實標註訓練的 GBDT，LLM 沒有提高 F1。</p></section>
+<section class="panel"><h3>LLM 衝突與機率門檻，誰比較好？</h3><div class="scroll"><table id="cmp"></table></div>
+<p class="note">漏報率相同時，機率門檻升級的事件略少，但差異未達統計顯著。LLM 目前的作用主要是說明理由和撰寫報告。</p></section>
+</div>
+
+<h2>使用限制</h2>
+<ul>
+<li>LLM 部分只測了 150 個事件，其中 37 個是真實攻擊，所以百分比的誤差範圍較大。</li>
+<li>漏報目標假設新事件與校準資料相似。換到沒看過的公司，需要重新校準。</li>
+<li>代理自行規劃查詢的流程只有設計，還沒有實作；目前是固定步驟。</li>
+</ul>
+</main>
+<footer class="note">
+<p><a href="https://github.com/jimtaerini/AIOT-DIC4">GitHub 原始碼與實驗結果</a>。資料：Microsoft GUIDE（CDLA-2.0）；MITRE ATT&amp;CK v20.1。LLM：Gemini 3.8 Flash。</p>
+</footer>
+<div id="tip" role="status"></div>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id), I=DATA.incidents;
+const NAME={TP:"真實攻擊",BP:"良性事件",FP:"誤報"}, LV={low:"低",medium:"中",high:"高"};
+const RULE={R1:"已到資料外洩或破壞階段，或出現勒索軟體",R2:"竊取憑證，同時橫向移動",R3:"初始入侵，同時有執行、持續或提權",R4:"清除紀錄（T1070）",R5:"出現四種以上攻擊戰術"};
+const SRC={DetectorId:"偵測器",AlertTitle:"同類警報"},KIND={tp:"攻擊",bp:"良性",fp:"誤報"},AGG={mean:"平均",max:"最高",min:"最低"};
+const feat=f=>{const m=/^(DetectorId|AlertTitle)_(tp|bp|fp)_(mean|max|min)$/.exec(f);return m?`${SRC[m[1]]}過去的${KIND[m[2]]}比例（${AGG[m[3]]}）`:null};
+const pct=(v,d=1)=>(v*100).toFixed(d)+"%";
+// el("div.cls", {attrs}, ...children): text is always inserted as text, never as HTML
+function el(tag,a,...c){const [t,...k]=tag.split(".");const e=document.createElement(t);if(k.length)e.className=k.join(" ");
+ for(const x in a||{}){if(x.startsWith("on"))e[x]=a[x];else e.setAttribute(x,a[x])}
+ c.flat().forEach(n=>n!=null&&e.append(n));return e}
+let mode="agent",lam=DATA.crc.find(c=>c.alpha===.15).lam,cur=null;
+
+function decide(q){
+ if(mode==="agent")return {label:q.agent.label,esc:q.agent.esc};
+ return {label:q.gbdt,esc:q.gbdt!=="TP"&&q.p[0]>=lam};
+}
+const missed=(q,d)=>q.truth==="TP"&&!d.esc&&d.label!=="TP";
+function status(q){const d=decide(q);return missed(q,d)?["miss","漏掉的攻擊"]:d.esc?["esc","升級給人"]:["auto","自動結案"]}
+
+function drawPolicy(){
+ $("mAgent").setAttribute("aria-pressed",mode==="agent");$("mCrc").setAttribute("aria-pressed",mode==="crc");
+ $("slideBox").hidden=mode==="agent";
+ $("mDesc").textContent=mode==="agent"?"論文提出的代理：GBDT 與 LLM 的判斷不同時，就交給分析師。":"不使用 LLM：GBDT 判為非攻擊，但攻擊機率仍達到門檻時，就交給分析師。";
+ $("lam").value=lam;$("lamV").textContent=lam.toFixed(3);
+ [...$("alphas").children].forEach(b=>b.setAttribute("aria-pressed",Math.abs(+b.dataset.l-lam)<1e-9));
+ const ds=I.map(q=>[q,decide(q)]),tp=ds.filter(([q])=>q.truth==="TP"),m=tp.filter(([q,d])=>missed(q,d)).length;
+ const e=ds.filter(([,d])=>d.esc).length,au=ds.filter(([,d])=>!d.esc),ok=au.filter(([q,d])=>q.truth===d.label).length;
+ $("tMr").textContent=pct(m/tp.length);$("tMrN").textContent=`${tp.length} 個攻擊漏了 ${m} 個`;
+ $("tEr").textContent=pct(e/I.length);$("tErN").textContent=`${I.length} 個事件升級 ${e} 個`;
+ $("tAcc").textContent=pct(ok/au.length);$("tAccN").textContent=`${au.length} 個中對了 ${ok} 個`;
+ if(mode==="agent")$("big").textContent="LLM 需要付費，所以只在這 150 個事件上測試。";
+ else{const c=DATA.crc.find(c=>Math.abs(c.lam-lam)<1e-9),k=c?[c.lam,c.mr,c.er]:DATA.curve.reduce((a,b)=>Math.abs(b[0]-lam)<Math.abs(a[0]-lam)?b:a);
+  $("big").textContent=`完整測試集（303,220 個事件）在 λ = ${k[0].toFixed(c?3:2)} 時：漏報率 ${pct(k[1])}，升級率 ${pct(k[2])}。`}
+}
+function drawList(){
+ const f=$("fS").value,r=$("fR").value,L=I.filter(q=>(!r||q.report)&&(!f||status(q)[0]===f));
+ $("cnt").textContent=L.length+" 個";
+ $("list").replaceChildren(...(L.length?L.map(q=>{const [c,t]=status(q),d=decide(q);
+  return el("li",null,el("button",{"data-id":q.id,"aria-current":q===cur,onclick:()=>{cur=q;drawList();drawDetail();if(innerWidth<=860)$("detail").scrollIntoView()}},
+   el("div.row",null,el("span.id",null,"事件 "+q.id),el("span.st."+c,null,t)),
+   el("div.row",null,el("small",null,`判為${NAME[d.label]}，${q.n_alerts} 個警報`),el("small",null,q.report?"有報告":""))))}):[el("li.note",{style:"padding:14px"},"沒有符合條件的事件。請改選其他篩選條件。")]));
+}
+function bars(rows,max,fmt=pct){return rows.map(([n,v,t])=>el("div.bar",{title:t||""},el("span",null,n),el("div.track",null,el("div.fill",{style:`left:0;width:${v/max*100}%`})),el("span.num",null,fmt(v))))}
+function table(head,rows,num=[]){return [el("thead",null,el("tr",null,head.map((h,i)=>el("th"+(num.includes(i)?".num":""),null,h)))),el("tbody",null,rows.map(r=>el("tr",null,r.map((c,i)=>el("td"+(num.includes(i)?".num":""),null,c)))))]}
+function reason(q,d){
+ if(mode==="agent")return d.esc?`升級原因：GBDT 判為${NAME[q.gbdt]}，LLM 判為${NAME[q.llm.label]}，兩者不一致。`:`GBDT 與 LLM 都判為${NAME[q.gbdt]}，所以自動結案。`;
+ if(q.gbdt==="TP")return "GBDT 已判為真實攻擊，直接列為攻擊處理。";
+ return d.esc?`升級原因：GBDT 判為${NAME[q.gbdt]}，但攻擊機率 ${pct(q.p[0])} 達到門檻 ${pct(lam)}。`:`攻擊機率 ${pct(q.p[0])} 低於門檻 ${pct(lam)}，所以自動結案。`;
+}
+function drawDetail(){
+ const q=cur,d=decide(q),[c,t]=status(q),sm=Math.max(...q.shap.map(f=>Math.abs(f.c)));
+ const out=[el("h2",null,"事件 "+q.id),el("p.note",null,`${q.n_alerts} 個警報，${q.n_evidence} 筆證據`),
+ el("div.verdict",null,el("div",null,el("span",null,"系統的判定"),el("b",null,NAME[d.label])),el("div",null,el("span",null,"處理結果"),el("b.st."+c,{style:"font-size:16px"},t)),
+  el("div",null,el("span",null,"LLM 的判斷"),el("b",null,NAME[q.llm.label])),el("div",null,el("span",null,"分析師的標註（答案）"),el("b",null,NAME[q.truth]))),
+ el("p.why",null,reason(q,d)),
+ el("h3",null,"GBDT 機率"),...bars(["TP","BP","FP"].map((k,i)=>[NAME[k],q.p[i]]),1),
+ el("h3",null,"影響判斷最大的因素（SHAP）"),
+ ...q.shap.map(f=>el("div.bar",{style:"--lab:minmax(120px,46%)"},el("span",null,feat(f.f)||el("code",null,f.f),` = ${f.v}`),
+   el("div.track",null,el("div.fill",{style:`left:0;width:${Math.abs(f.c)/sm*100}%;background:var(--${f.dir==="toward"?"s1":"s2"})`})),el("span.num",null,(f.c>0?"+":"")+f.c.toFixed(2)))),
+ el("p.note",null,`藍色表示支持「${NAME[q.shap[0].to]}」，橘色表示反對。`),
+ el("h3",null,"最相似的過去事件"),el("p",null,q.sims.map(s=>`${NAME[s.label]}（距離 ${s.d.toFixed(2)}）`).join("、")),
+ el("h3",null,"攻擊鏈風險規則"),q.rules.length?el("ul",null,q.rules.map(r=>el("li",null,`${r}：${RULE[r]}`))):el("p",null,"沒有觸發。"),
+ q.rules.length?el("p.note",null,"規則結果會提供給 LLM 參考。驗證時發現強制升級的代價太高，所以沒有用來直接升級。"):null,
+ el("h3",null,`LLM 的理由（信心：${LV[q.llm.conf]}）`),el("p.why",{lang:"en"},q.llm.why),
+ el("h3",null,"警報"),el("div.scroll",null,el("table",null,table(["時間","類別","ATT&CK","涉及的項目","警報編號"],q.alerts.map(a=>[`+${a.min} 分`,a.cat,a.tech||"未記錄",a.ent+(a.susp?`；${a.susp}`:"")+(a.verdict?`；${a.verdict}`:""),a.id])))),
+ q.n_alerts>q.alerts.length?el("p.note",null,`只列出前 ${q.alerts.length} 個警報。`):null];
+ const r=q.report;
+ if(r){out.push(el("h3",{style:"font-size:18px;margin-top:30px"},"LLM 撰寫的分析報告"),
+  el("p.note",null,"報告是依論文代理的決策寫成，不會隨上方的升級方式改變。內容為英文原文，可能有錯。"),
+  el("div",{lang:"en"},el("p",null,r.summary),el("h3",null,"Evidence"),el("ul",null,r.evidence_chain.map(e=>el("li",null,e.finding+" ",el("code",null,"["+e.source+"]")))),
+  el("h3",null,"Recommended actions"),el("ol",null,r.recommendations.map(e=>el("li",null,`${e.action} (${e.priority}) `,e.source?el("code",null,"["+e.source+"]"):null))),
+  el("h3",null,"Escalation"),el("p",null,r.escalation_explanation),el("h3",null,"Limitations"),el("p",null,r.limitations)))}
+ else out.push(el("p.note",{style:"margin-top:24px"},"這個事件沒有分析報告。報告只為其中 50 個事件產生，可用左側的篩選找到。"));
+ $("detail").replaceChildren(...out.filter(Boolean));
+}
+function drawCurve(){
+ const W=Math.max(320,$("curve").clientWidth),H=300,L=44,R=14,T=12,B=40,x=v=>L+v/.5*(W-L-R),y=v=>T+(1-v/.8)*(H-T-B),C=DATA.curve;
+ const path=i=>"M"+C.map(k=>x(k[0]).toFixed(1)+","+y(k[i]).toFixed(1)).join("L");
+ const g=[0,.2,.4,.6,.8].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v*100}%</text>`).join("")
+  +[0,.1,.2,.3,.4,.5].map(v=>`<text x="${x(v)}" y="${H-18}" text-anchor="middle">${v}</text>`).join("")+`<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle">門檻 λ（攻擊機率達到多少就升級）</text>`;
+ $("curve").innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="門檻與漏報率、升級率的關係">${g}
+ <path d="${path(1)}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><path d="${path(2)}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+ <line id="xh" y1="${T}" y2="${H-B}" stroke="var(--ink2)" visibility="hidden"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" id="hit"/></svg>`;
+ $("hit").onpointermove=e=>{const b=$("curve").getBoundingClientRect(),v=(e.clientX-b.left-L)/(W-L-R)*.5,k=C.reduce((a,c)=>Math.abs(c[0]-v)<Math.abs(a[0]-v)?c:a);
+  $("xh").setAttribute("x1",x(k[0]));$("xh").setAttribute("x2",x(k[0]));$("xh").setAttribute("visibility","visible");
+  const t=$("tip");t.style.display="block";t.textContent=`λ = ${k[0].toFixed(2)}\n漏報率 ${pct(k[1])}\n升級率 ${pct(k[2])}`;t.style.left=Math.min(e.clientX+14,innerWidth-150)+"px";t.style.top=e.clientY+14+"px"};
+ $("hit").onpointerleave=()=>{$("tip").style.display="none";$("xh").setAttribute("visibility","hidden")};
+}
+function drawResults(){
+ $("curveT").replaceChildren(...table(["門檻 λ","漏報率","升級率"],DATA.curve.filter((_,i)=>i%5===0).map(k=>[k[0].toFixed(2),pct(k[1]),pct(k[2])]),[1,2]));
+ const S=DATA.sample;
+ $("f1").replaceChildren(...bars([["只用 GBDT",S.gbdt.macro_f1],["只用 LLM",S.llm_only.macro_f1],["代理（兩者結合）",S.agent.macro_f1]],1,v=>v.toFixed(3)));
+ const at=l=>{const e=I.filter(q=>q.gbdt!=="TP"&&q.p[0]>=l).length,tp=I.filter(q=>q.truth==="TP");return [tp.filter(q=>q.gbdt!=="TP"&&q.p[0]<l).length/tp.length,e/I.length]};
+ $("cmp").replaceChildren(...table(["方法","漏報率","升級率"],[["不升級（只用 GBDT）",pct(S.gbdt.mr),pct(0)],["代理：LLM 意見衝突",pct(S.agent.mr),pct(S.agent.er)],
+  ...[.2,.15].map(a=>{const c=DATA.crc.find(c=>c.alpha===a),[m,e]=at(c.lam);return [`機率門檻（目標漏報 ${a*100}%）`,pct(m),pct(e)]})],[1,2]));
+}
+$("alphas").append(...DATA.crc.map(c=>el("button",{"data-l":c.lam,onclick:()=>{lam=c.lam;all()}},`目標 ${Math.round(c.alpha*100)}%`)));
+const all=()=>{drawPolicy();drawList();drawDetail()};
+$("mAgent").onclick=()=>{mode="agent";all()};$("mCrc").onclick=()=>{mode="crc";all()};
+$("lam").oninput=e=>{lam=+e.target.value;all()};
+$("fS").onchange=$("fR").onchange=drawList;
+cur=I.find(q=>q.report&&q.agent.esc&&q.truth==="TP")||I.find(q=>q.report);
+all();drawResults();drawCurve();addEventListener("resize",drawCurve);
+</script>
+</body>
+</html>
