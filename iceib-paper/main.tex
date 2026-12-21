@@ -665,8 +665,8 @@ lateral-movement targets.
 
 \subsection{Key Points and Evaluation Roadmap}
 % [A2Z:PK]
-In short, probabilities come from real labels, and stopping and
-escalation are auditable rules.
+In short, probabilities come from real labels, and escalation follows
+auditable rules.
 % [A2Z:PL]
 Section~\ref{sec:exp} tests these points against single-method
 baselines, by sweeping $\tau$, and by ablation, except for stopping.
@@ -836,18 +836,32 @@ misses 25.3\% of TP incidents, against 57.9\% for the detector rule.
 Generalization to unseen organizations is much harder: on the
 organization split the GBDT macro-F1 drops to 0.477 (detector rule
 0.426), while the time split stays close to the incident split (0.765).
-SHAP on 6{,}000 class-balanced test incidents shows that 75\% of the
-GBDT's attribution mass comes from the historical label rates of
-detectors and alert titles, whereas kill-chain features such as tactic
-count and furthest stage rank only 29th--34th of 81 features. The
-model thus judges similarity to past incidents rather than attack-chain
-position, which is why the risk rules of Table~\ref{tab:rules} act
-outside it.
+On 6{,}000 class-balanced test incidents, 75\% of the SHAP attribution
+comes from the historical label rates of detectors and alert titles;
+kill-chain features rank only 29th--34th of 81. The model thus judges similarity to past incidents, not attack-chain
+position.
+
+% [A2Z:U]
+% Values: experiments/results/e1l_test.json (3 seeds; 153,684 later incidents of 105 unseen organizations), e1m_seed0-2.json (per-organization MR and calibration)
+A few local labels close part of the organization gap. We add the organization's
+label rates, overall and per detector and title, from its $k$ most recent
+labeled incidents, and train on time blocks with varying $k$. On later
+incidents of the 105 unseen organizations with at least 250 incidents,
+macro-F1 rises from 0.447 (original model) to 0.848, 0.893, and 0.900 for
+$k=10$, 50, and 100 (0.698, 0.849, and 0.859 by looking up past label
+rates). The gain reflects local labeling habits in large organizations:
+averaged per organization, MR without escalation is still 52\%, 47\%, and
+43\%. A threshold calibrated on pooled incidents of other organizations
+misses its target too (44\% for $\alpha=0.15$, $k=10$). Calibrating by
+organization, with each organization's MR as the loss in (\ref{eq:crc}),
+restores it: over 1{,}000 random divisions of 191 held-out organizations,
+the mean MR is 14.5--14.6\% at a mean ER of 29\%, 24\%, and 20\%. This
+holds on average, not for every organization.
 
 % [A2Z:U]
 In Fig.~\ref{fig:mr-er}, with $\tau=0.50$, selected on
-validation under a 20\% escalation budget, MR falls from 25.5\% to
-18.0\% at ER 12.0\%, and $\tau=0.60$ reaches MR 8.1\% at ER 28.8\%.
+validation under a 20\% escalation budget, MR falls from 25.5\% to 18.0\% at
+ER 12.0\%.
 The curves are monotone, as Proposition~\ref{prop:mono} requires. The
 kill-chain rules, however, add little on GUIDE: R1 fires on 15.0\% of
 validation incidents, but only 7.0\% of them are TP (base rate
@@ -866,9 +880,7 @@ $\alpha=0.10$, 0.15, and 0.20, at ER 15.7\%, 9.5\%, and 4.2\%.
 Confidence escalation tuned to the same targets needs ER 25.6\%,
 17.5\%, and 9.4\% (Fig.~\ref{fig:mr-er}). The price is lower accuracy
 on auto-triaged incidents (81.4\% vs.\ 86.5\% at $\alpha=0.15$), as
-fewer BP--FP errors are escalated. With only 50--100 calibration TPs,
-the uncorrected threshold exceeds $\alpha\le0.20$ on average, the
-conformal one never does.
+fewer BP--FP errors are escalated. 
 
 % [A2Z:U]
 % Values: experiments/results/e1g_agent_eval.json (gemini-3.8-flash; 150 test incidents: 37 TP, 73 BP, 40 FP)
@@ -909,8 +921,7 @@ property of the detector (1.13 distinct sets per detector), a
 relation that anonymization hides from the LLM. Retrieval hurt rather
 than helped: the ten retrieved techniques contain a true technique for
 only 52\% of alerts, and the LLM chose only from the list in 94\% of
-cases. Where retrieval missed, F1 collapsed (0.029 vs.\ 0.178). Neither setting produced an ID that does not exist in
-ATT\&CK v20.1. Retrieval, not the LLM, is thus the bottleneck, and on
+cases. Retrieval, not the LLM, is thus the bottleneck, and on
 anonymized alerts retrieved candidates must not restrict the answer.
 % Values: experiments/results/e2b_hybrid_retrieval.json (same 365 alerts, retrieval only, no LLM)
 A retrieval-only follow-up agrees: BM25 (recall@10 0.212) and its
@@ -925,36 +936,30 @@ with and without the retrieved ATT\&CK technique texts and their linked
 mitigations; when an incident records no technique (34 of 50), the
 five most similar techniques are retrieved. A different model, Gemini
 4 Hydrogen, graded each report blind to the condition, given the
-evidence and the true label (Table~\ref{tab:e4}). Correctness follows
-the decision, not the retrieval: reports that explain one of the 32
-correct decisions score about 4.5, those that explain a wrong one about
-1.7, and the paired RAG difference is $-0.02$. Retrieval makes reports
+evidence and the true label (Table~\ref{tab:e4}). Correctness follows the decision (about 4.5 for the 32 correct ones, 1.7
+for wrong ones), not the retrieval (paired difference $-0.02$). Retrieval makes reports
 traceable, with 91\% instead of 46\% of recommendations citing a
 source and 2.7 mitigation IDs per report, all valid in ATT\&CK v20.1.
 However, the judge rated RAG reports less actionable ($-0.40$, 95\% CI
 $-0.66$ to $-0.16$) and found more unsupported claims ($+0.36$ per
 report, CI 0.18--0.56). Generic mitigations of the retrieved
 techniques displaced incident-specific steps: for the 37 incidents the
-agent labeled benign or false, actionability fell from 4.22 to 3.73,
-as the judge asked for detector tuning rather than hardening.
+agent labeled benign or false, actionability fell from 4.22 to 3.73.
 
 % [A2Z:U]
 % Values: experiments/results/e5_cost.json (Gemini list prices checked 2026-11-27)
 In E4, the agent's LLM steps per incident, one reasoning call (754
 input and 132 output tokens) and one RAG report (1{,}679 and 726),
 cost US\$0.005 at Gemini 3.8 Flash prices until December 2026
-(US\$0.010 from January 2027) and take 12.6~s; the GBDT, SHAP, and
-retrieval steps add little.
+(US\$0.010 from January 2027) and take 12.6~s.
 
 % [A2Z:U]
 % Values: experiments/results/e1h_ablation.json (150 test incidents; each variant tuned on the 50 validation incidents)
 Table~\ref{tab:abl} reports the ablation, with every variant re-tuned
-on validation. Without analytics (\textcircled{5}) the LLM labels 132 of
-150 incidents as TP. Removing the knowledge module (\textcircled{6})
-changes little, removing escalation raises MR to 27.0\%, and
-removing the LLM leaves the GBDT with confidence escalation, which needs
-ER 17.3\% for MR 16.2\%, although the conformal threshold closes this
-gap (Table~\ref{tab:e1}).
+on validation. Without analytics (\textcircled{5}) the LLM labels 132 of 150 incidents
+as TP, while removing the knowledge module (\textcircled{6}) changes
+little. Removing the LLM raises ER to 17.3\% under confidence escalation,
+but not under the conformal threshold (Table~\ref{tab:e1}).
 
 \begin{table}[t]
 % [A2Z:U]
@@ -1092,18 +1097,14 @@ LLM only (no KB)      & 0.127 & 0.946 & 0.054 & -- \\
 
 \subsection{Verification and Threats to Validity}
 % [A2Z:V]
-Confidence escalation lowers MR monotonically as $\tau$ rises
-(Proposition~\ref{prop:mono}). The guarantee of Proposition~\ref{prop:safe},
-however, is expensive on GUIDE, because R1 mostly escalates benign and
+The guarantee of Proposition~\ref{prop:safe} is expensive on GUIDE, because R1 mostly escalates benign and
 false alerts. A detection category thus records what a product's rule looks for rather
 than how far an adversary has progressed, and kill-chain rules should be
 validated against each environment's labels before they may force
 escalation.
 
 % [A2Z:V]
-The LLM results do not show a triage gain from fusion. Alone, the LLM
-calls almost everything TP, so an analyst would have to review every
-incident. Inside the agent it adds little to the labels, and its
+The LLM results do not show a triage gain from fusion. Alone, the LLM calls almost everything TP. Inside the agent it adds little to the labels, and its
 disagreement with the ML is a usable escalation signal, but not shown to
 be better than a threshold on $p_{TP}$. The agent still misses seven
 TP incidents on which the GBDT and the LLM agree on the same benign or
@@ -1113,19 +1114,18 @@ false label; only a higher $\tau$ catches them.
 E2 and E3 verify the knowledge module only in part: retrieval makes
 advice traceable but narrows the mapping and dilutes the advice. It should therefore draw on labeled past alerts and
 enrich rather than restrict the LLM's answer, and remediation retrieval should depend on
-the decision, since containment steps fit TP incidents, not benign or
-false ones. 
+the decision. 
 
 % [A2Z:V]
 Several threats qualify these results. GUIDE is anonymized and comes
 from one vendor ecosystem, which limits LLM semantic reasoning and
-generalization; the organization-held-out split partially
-addresses this. LLMs may hallucinate mappings or actions;
-retrieval with citations, cross-checking with the ML output, and
-escalation on conflict reduce but do not remove this risk. The
+generalization; a new organization needs local labels first. Labels are analyst verdicts,
+so MR measures agreement with them, not with ground truth. LLMs may
+hallucinate mappings or actions; citations and cross-checks reduce but do
+not remove this risk. The
 conformal bound assumes exchangeability: at $\alpha=0.20$ the test MR
-is 20.2\%, reflecting a mild train--test shift, and a new organization
-needs recalibration on local labels. E3 relies
+is 20.2\%, reflecting a mild train--test shift, and unseen
+organizations need calibration by organization. E3 relies
 on a single LLM judge without human validation, and its rubric is
 partly subjective. Finally, an adversary may delete
 logs to induce early closure; R4 and C3 are designed to treat such gaps
@@ -1168,10 +1168,10 @@ cost about US\$0.005 per incident.
 In conclusion, turning SOC domain principles into checkable decision
 rules lets an AI agent automate the routine while keeping humans in
 charge of the hard cases. The main limitations are the anonymized,
-single-vendor training data, the residual risk of LLM errors, and the
+single-vendor training data, weak transfer to organizations without local
+labels (macro-F1 0.477), the residual risk of LLM errors, and the
 low precision of category-based kill-chain rules on GUIDE. Future work
-will (1) calibrate each risk rule against an environment's labels before
-it may force escalation, (2) implement the planner and
+will (1) calibrate each risk rule on local labels, (2) implement the planner and
 sufficiency test and evaluate them on raw logs, (3) extend the knowledge base to ATT\&CK for
 ICS for industrial IoT, and (4) study analyst trust and complacency in a
 live SOC deployment.

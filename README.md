@@ -79,6 +79,9 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 ../.venv/bin/python experiments/e1g_agent_eval.py             # E1：Agent 評估
 ../.venv/bin/python experiments/e1i_conformal.py              # E1 補充：Conformal 升級門檻（不需 LLM）
 ../.venv/bin/python experiments/e1j_llm_vs_conformal.py       # E1 補充：LLM 衝突升級 vs. Conformal（讀快取，不呼叫 API）
+../.venv/bin/python experiments/e1k_org_features.py --stage val        # 組織歷史特徵；選定後 --stage test --split incident|time|org
+../.venv/bin/python experiments/e1l_new_org.py --stage val             # 新公司：少量標註適應；選定後 --stage test
+../.venv/bin/python experiments/e1m_org_conformal.py --seed 0          # 新公司：以公司為單位的 Conformal（seed 0、1、2）
 ../.venv/bin/python experiments/e2_attack_mapping.py          # E2：ATT&CK 對應
 ../.venv/bin/python experiments/e2b_hybrid_retrieval.py       # E2 補充：檢索器比較（不需 LLM；需 rank-bm25）
 ../.venv/bin/python experiments/e4_report_quality.py          # 論文 E3：報告品質
@@ -97,6 +100,9 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 | E1 | 分級與升級（GUIDE 303k 測試事件；LLM 部分 150 個） | `e1c`–`e1g` | GBDT Macro-F1 0.780；信心升級 MR 25.5% → 18.0%（ER 12.0%）；純 LLM F1 0.127；Agent MR 27.0% → 18.9%（ER 8.0%） |
 | E1 補充 | Conformal 升級門檻（單獨的 GBDT，303k 測試事件） | `e1i_conformal.py` | 目標漏判率 10%／15%／20% 時，測試 MR 10.0%／14.9%／20.2%，ER 15.7%／9.5%／4.2%；同目標的信心升級 ER 需 25.6%／17.5%／9.4%。代價是自動處理的正確率較低（目標 15% 時 81.4% vs. 86.5%） |
 | E1 補充 | LLM 衝突升級 vs. 不用 LLM 的 Conformal（同 150 個事件） | `e1j_llm_vs_conformal.py` | MR 同為 18.9%，Agent ER 8.0%、Conformal（α = 0.20）ER 6.0%；差異不顯著，沒有證據顯示 LLM 衝突比 p_TP 門檻更好 |
+| E1 補充 | 組織歷史特徵（不寫進論文） | `e1k_org_features.py` | Macro-F1：事件 0.780 → 0.946、時間 0.765 → 0.927，但沒見過的公司 0.477 → 0.358 |
+| E1 補充 | 新公司少量標註適應（105 家未見過的公司） | `e1l_new_org.py` | 標 10／50／100 起：F1 0.447 → 0.848／0.893／0.900；按公司分組編碼沒有可靠改善 |
+| E1 補充 | 新公司的漏判目標（以公司為單位校準） | `e1m_org_conformal.py` | 目標 15%：每家公司平均 MR 14.5–14.6%，平均 ER 29%／24%／20%（標 10／50／100 起）；只保證平均，不保證每家公司 |
 | E2 | ATT&CK 對應（365 個告警） | `e2_attack_mapping.py` | Technique F1：LLM 0.307、LLM+RAG 0.248、類別先驗 0.409、detector 查表 0.930；瓶頸是檢索召回 |
 | E2 補充 | 檢索器比較（同 365 個告警，只測檢索） | `e2b_hybrid_retrieval.py` | Recall@10：dense 0.432、BM25 0.212、dense+BM25 0.355、相似的已標註歷史告警（不用 detector 當查詢鍵）0.937；接上 LLM 的 F1 尚未測 |
 | E3 | 報告品質（50 個事件，LLM judge） | `e4_report_quality.py` | RAG：建議附來源 46% → 91%，但可執行性 −0.40、無根據說法 +0.36；未做人工評分 |

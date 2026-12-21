@@ -78,5 +78,5 @@ openspec archive build-soc-triage-agent             # 任務完成後封存並�
 - **資料集**：Microsoft GUIDE（ExCyTIn-Bench 調查實驗已決定不做，列為未來工作）
 - **基線**：多數類別、歷史誤報率規則、純 GBDT、純 LLM
 - **評估指標**：Macro-F1、TP 漏判率 MR、人工升級率 ER；ATT&CK 對應 P/R/F1；報告品質評分；成本
-- **程式**：[`experiments/`](experiments/)（e0–e5、消融 `e1h_ablation.py`、Conformal 升級 `e1i_conformal.py`、LLM 與 Conformal 比較 `e1j_llm_vs_conformal.py`、檢索器比較 `e2b_hybrid_retrieval.py`），結果在 [`experiments/results/`](experiments/results/)，摘要見 [DESIGN.md](DESIGN.md) §13 與上一層的 [README](../README.md)
+- **程式**：[`experiments/`](experiments/)（e0–e5、消融 `e1h_ablation.py`、Conformal 升級 `e1i_conformal.py`、LLM 與 Conformal 比較 `e1j_llm_vs_conformal.py`、組織歷史與新公司適應 `e1k`–`e1m`、檢索器比較 `e2b_hybrid_retrieval.py`），結果在 [`experiments/results/`](experiments/results/)，摘要見 [DESIGN.md](DESIGN.md) §13 與上一層的 [README](../README.md)
 - **LLM**：`gemini-3.8-flash`（評分用 `gemini-4-hydrogen`），API key 只從環境變數 `GEMINI_API_KEY` 讀取，不寫入任何檔案
