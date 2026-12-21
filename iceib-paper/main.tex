@@ -100,27 +100,27 @@ classifies incidents as true positive, benign positive, or false
 positive and explicitly decides when a human analyst must take over.
 % [A2Z:D]
 The design combines a ReAct-style LLM planner with a rule-based
-evidence-sufficiency test based on the assume-breach principle, a
-gradient-boosted decision tree with SHAP explanations,
+evidence-sufficiency test, a gradient-boosted decision tree with SHAP
+explanations,
 retrieval-augmented MITRE ATT\&CK and NIST incident-response knowledge,
 and an evidence-fusion algorithm that escalates on low confidence,
 model conflict, high-risk kill-chain patterns, or insufficient
 evidence.
 % [A2Z:E]
-We evaluate it on Microsoft GUIDE (707{,}108 analyst-labeled training
-incidents from 5{,}769 organizations) against majority-class,
-detector-rule, ML-only, and LLM-only baselines under leakage-free
-splits.
+We evaluate all steps except the planner loop and sufficiency test on
+Microsoft GUIDE (707{,}108 analyst-labeled training incidents) against
+rule, ML-only, and LLM-only baselines.
 % [A2Z:F]
-% Values: experiments/results/e1_results.json, e1e_rules_escalation.json, e1g_agent_eval.json
+% Values: experiments/results/e1_results.json, e1i_conformal.json, e1g_agent_eval.json, e1j_llm_vs_conformal.json
 We prove that raising the confidence threshold never increases the
-true-positive miss rate (MR) and that every incident matching a
-late-stage kill-chain rule reaches an analyst. On 303k GUIDE test
-incidents, the classifier reaches a macro-F1 of 0.780, and confidence
-escalation lowers MR from 25.5\% to 18.0\% at 12.0\% escalation. On a
+true-positive miss rate (MR) and that, when the kill-chain rules are
+enabled, every incident they flag reaches an analyst. On 303k test
+incidents, the classifier reaches a macro-F1 of 0.780, and a conformal
+threshold lowers MR from 25.5\% to 14.9\% at 9.5\% escalation. On a
 150-incident sample, an LLM alone labels 98\% of incidents as true
-positives, whereas the agent lowers MR from 27.0\% to 18.9\% by
-escalating only the 8.0\% on which the classifier and the LLM disagree.
+positives; escalating its disagreements with the classifier lowers MR
+from 27.0\% to 18.9\% at 8.0\% escalation, but a looser
+conformal threshold matches this without an LLM at 6.0\%.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -202,16 +202,17 @@ IOCs}~\cite{bianco2013}; and (M5) \emph{verifiable automation}. The
 novelty is to turn these principles into explicit decision rules. Our
 contributions are:
 \begin{itemize}
-\item \textbf{System:} an eight-module triage agent that integrates a
+\item \textbf{System:} an eight-module triage agent design that integrates a
 GBDT classifier with SHAP, a retrieval-augmented ATT\&CK and NIST
 knowledge base, and an LLM planner with tool use.
 \item \textbf{Method:} a budgeted evidence-gathering loop with a
 rule-based sufficiency test, and an evidence-fusion algorithm with
-kill-chain risk rules and explicit escalation conditions, whose
-monotonicity and safety properties we prove.
+kill-chain risk rules and explicit escalation conditions, whose monotonicity and, with the rules
+enabled, safety properties we prove.
 \item \textbf{Evaluation:} a leakage-aware protocol on a public
 dataset of one million incidents that reports the TP miss rate jointly
-with the escalation rate, with ablations of each module.
+with the escalation rate, ablates the analytics, knowledge, LLM, and
+escalation steps, and tests the LLM against LLM-free escalation.
 \end{itemize}
 
 % [A2Z:L]
@@ -499,9 +500,8 @@ when lateral movement appears. Following~\cite{tsegai2026}, stopping is
 (C1) every alert has its evidence, (C2) every principal account and
 host has at least one context record, and (C3) every empty query is
 confirmed not to stem from a log gap; otherwise the evidence counts as
-insufficient rather than as ``no suspicious activity.'' On GUIDE, which
-has no raw logs, C3 checks that evidence rows are complete and treats
-placeholder entity IDs as missing.
+insufficient rather than as ``no suspicious activity.'' GUIDE has
+no raw logs, so this loop is not evaluated in Section~\ref{sec:exp}.
 
 % [A2Z:PH]
 \emph{Classification.} Evidence is aggregated to incidents keyed by
@@ -665,12 +665,11 @@ lateral-movement targets.
 
 \subsection{Key Points and Evaluation Roadmap}
 % [A2Z:PK]
-In short, probabilities come from real labels, domain knowledge acts as
-a constraint, stopping and escalation are auditable rules, and every
-conclusion carries its evidence.
+In short, probabilities come from real labels, and stopping and
+escalation are auditable rules.
 % [A2Z:PL]
 Section~\ref{sec:exp} tests these points against single-method
-baselines, by sweeping $\tau$, and by ablation.
+baselines, by sweeping $\tau$, and by ablation, except for stopping.
 
 \subsection{Analytical Properties}
 % [A2Z:PM]
@@ -696,8 +695,8 @@ and $|A(\tau_2)|\le|A(\tau_1)|$ gives the claim for $\mathrm{ER}$.
 \end{IEEEproof}
 
 \begin{proposition}\label{prop:safe}
-For every $\tau$, no incident that triggers a risk rule R1--R5 is
-auto-triaged; hence no TP that triggers a risk rule contributes to
+If rules R1--R5 are enabled, then for every $\tau$ no incident that
+triggers one is auto-triaged; hence no TP that triggers one contributes to
 $\mathrm{MR}(\tau)$.
 \end{proposition}
 \begin{IEEEproof}
@@ -710,8 +709,8 @@ counts incidents in $A(\tau)$.
 % [A2Z:PM]
 Proposition~\ref{prop:mono} makes $\tau$ a single knob that trades
 analyst workload for safety, and Proposition~\ref{prop:safe}
-guarantees that the cost of a missed late-stage attack is never paid
-for automation.
+guarantees that, while the rules are enabled, no incident they flag is
+closed automatically.
 
 % =====================================================================
 %  IV. EXPERIMENT (Q--V)
@@ -725,8 +724,8 @@ primary metrics are the TP miss rate $\mathrm{MR}$ and the escalation
 rate $\mathrm{ER}$ defined in Section~\ref{sec:design}; we also report
 macro-F1, technique- and tactic-level F1 for ATT\&CK mapping, rubric
 scores for report quality, and tokens and latency per incident.
-The planner's multi-step investigation on raw logs, for example on
-ExCyTIn-Bench~\cite{wu2025excytin}, is left to future work.
+The planner loop and $\textsc{IsSufficient}$ are not implemented yet and
+are left to future work.
 
 \begin{table}[t]
 % [A2Z:Q]
@@ -793,9 +792,11 @@ of one organization, across train and test~\cite{arp2022}. We split by
 (303{,}220 labeled incidents) shares no incident key with the training
 set, so it serves as the incident-split test set, with 10\% of the
 training incidents held out for validation. We also report
-organization-held-out and time-ordered splits. The agent is implemented
-in Python with pandas and DuckDB, scikit-learn's histogram GBDT and SHAP,
-and a tool-using LLM API; all scripts fix random seeds. The knowledge
+organization-held-out and time-ordered splits. The evaluated
+pipeline runs fixed steps with one LLM reasoning call per incident and no
+tool calls, and takes $\textsc{IsSufficient}$ as true. It
+uses Python with DuckDB, scikit-learn's histogram GBDT, and SHAP; all
+scripts fix random seeds. The knowledge
 base pins the ATT\&CK Enterprise v20.1 STIX bundle (706 active
 techniques, 44 mitigations), embedded with \texttt{gemini-embedding-001}
 and searched by cosine similarity; every retrieved passage carries its
@@ -844,8 +845,7 @@ position, which is why the risk rules of Table~\ref{tab:rules} act
 outside it.
 
 % [A2Z:U]
-Fig.~\ref{fig:mr-er} shows that confidence escalation alone already
-trades analyst workload for safety: with $\tau=0.50$, selected on
+In Fig.~\ref{fig:mr-er}, with $\tau=0.50$, selected on
 validation under a 20\% escalation budget, MR falls from 25.5\% to
 18.0\% at ER 12.0\%, and $\tau=0.60$ reaches MR 8.1\% at ER 28.8\%.
 The curves are monotone, as Proposition~\ref{prop:mono} requires. The
@@ -883,11 +883,21 @@ selected agent ($w_{ml}=0.9$, $\tau=0$, no rule escalation) therefore
 keeps the GBDT's labels (macro-F1 0.734 vs.\ 0.739) and uses the
 disagreement only to escalate: MR falls from 27.0\% to 18.9\% at ER
 8.0\%, whereas confidence escalation of the GBDT needs ER 17.3\% to
-reach MR 16.2\%. When $\tau$ is raised, the agent's MR--ER curve
-(Fig.~\ref{fig:mr-er}) stays at or slightly below that of the GBDT,
-for example MR 5.4\% at ER 32.7\% versus 34.7\%. All 95\% bootstrap
-intervals overlap (agent MR 6.9--32.4\%, GBDT 12.8--41.7\%), so with 37
-TP incidents the gain is suggestive rather than significant. 
+reach MR 16.2\%. The 95\% bootstrap intervals are wide and overlap (agent
+MR 6.9--32.4\%, GBDT 12.8--41.7\%). As this operating point disables the
+rules, Proposition~\ref{prop:safe} does not cover it.
+
+% [A2Z:U]
+% Values: experiments/results/e1j_llm_vs_conformal.json (same 150 incidents, no LLM calls)
+The LLM is not needed for this gain, however. On the same incidents, the
+conformal threshold for $\alpha=0.20$, calibrated on the full validation
+split, reaches the same MR of 18.9\% at ER 6.0\%, and escalating the 12
+non-TP labels with the highest $p_{TP}$, as many as the agent escalates,
+gives MR 16.2\%. With 37 TP incidents, neither difference is significant
+(paired 95\% bootstrap intervals include zero). We thus find no evidence
+that LLM disagreement escalates better than $p_{TP}$ alone; the LLM's role
+here is explanation and reporting.
+
 % [A2Z:U]
 % Values: experiments/results/e2_attack_mapping.json, e2_sample.csv
 Table~\ref{tab:e2} reports E2. Neither LLM setting beats the
@@ -939,12 +949,12 @@ retrieval steps add little.
 % [A2Z:U]
 % Values: experiments/results/e1h_ablation.json (150 test incidents; each variant tuned on the 50 validation incidents)
 Table~\ref{tab:abl} reports the ablation, with every variant re-tuned
-on validation. Removing the analytics module (\textcircled{5}) is the
-most damaging: the LLM then labels 132 of 150 incidents as TP. Removing
-the knowledge module (\textcircled{6}) leaves the labels unchanged and
-raises ER only slightly, removing escalation raises MR to 27.0\%, and
-removing the LLM leaves the GBDT with confidence escalation, which
-reaches a similar MR only at more than twice the ER.
+on validation. Without analytics (\textcircled{5}) the LLM labels 132 of
+150 incidents as TP. Removing the knowledge module (\textcircled{6})
+changes little, removing escalation raises MR to 27.0\%, and
+removing the LLM leaves the GBDT with confidence escalation, which needs
+ER 17.3\% for MR 16.2\%, although the conformal threshold closes this
+gap (Table~\ref{tab:e1}).
 
 \begin{table}[t]
 % [A2Z:U]
@@ -1072,6 +1082,8 @@ GBDT + escalation ($\tau{=}0.50$) & -- & 0.820 & 0.180 & 0.120 \\
 % experiments/results/e1g_agent_eval.json (gemini-3.8-flash; agent: w_ml = 0.9, tau = 0, chosen on 50 val incidents)
 GBDT only             & 0.739 & 0.730 & 0.270 & -- \\
 GBDT + escalation ($\tau{=}0.50$) & 0.739 & 0.730 & 0.162 & 0.173 \\
+% experiments/results/e1j_llm_vs_conformal.json
+GBDT + conformal ($\alpha{=}0.20$) & 0.739 & 0.730 & 0.189 & 0.060 \\
 LLM only (no KB)      & 0.127 & 0.946 & 0.054 & -- \\
 \textbf{Proposed agent} & 0.734 & 0.730 & 0.189 & 0.080 \\
 \bottomrule
@@ -1080,31 +1092,26 @@ LLM only (no KB)      & 0.127 & 0.946 & 0.054 & -- \\
 
 \subsection{Verification and Threats to Validity}
 % [A2Z:V]
-Without an LLM, the results already verify two parts of the design.
 Confidence escalation lowers MR monotonically as $\tau$ rises
-(Proposition~\ref{prop:mono}), so a SOC can pick its operating point
-from Fig.~\ref{fig:mr-er}. The kill-chain rules, in contrast, expose a
-gap between domain knowledge and data. Proposition~\ref{prop:safe}
-still holds, but on GUIDE that guarantee is expensive: R1 alone
-escalates 15\% of incidents, whose TP share is below the base rate. A
-detection category thus records what a product's rule looks for rather
+(Proposition~\ref{prop:mono}). The guarantee of Proposition~\ref{prop:safe},
+however, is expensive on GUIDE, because R1 mostly escalates benign and
+false alerts. A detection category thus records what a product's rule looks for rather
 than how far an adversary has progressed, and kill-chain rules should be
 validated against each environment's labels before they may force
 escalation.
 
 % [A2Z:V]
-The LLM results verify the reason for fusion rather than a gain in
-accuracy. Alone, the LLM is safe but useless, since an analyst would
-have to review every incident. Inside the agent it adds little to the
-labels, but its disagreement with the ML is a cheap escalation signal. The agent still misses seven
+The LLM results do not show a triage gain from fusion. Alone, the LLM
+calls almost everything TP, so an analyst would have to review every
+incident. Inside the agent it adds little to the labels, and its
+disagreement with the ML is a usable escalation signal, but not shown to
+be better than a threshold on $p_{TP}$. The agent still misses seven
 TP incidents on which the GBDT and the LLM agree on the same benign or
 false label; only a higher $\tau$ catches them.
 
 % [A2Z:V]
-E2 and E3 verify the knowledge module only in part. Retrieved
-knowledge makes most recommendations traceable to valid mitigation
-IDs, but on anonymized alerts it narrowed the mapping and diluted the
-advice. Retrieval should therefore draw on labeled past alerts and
+E2 and E3 verify the knowledge module only in part: retrieval makes
+advice traceable but narrows the mapping and dilutes the advice. It should therefore draw on labeled past alerts and
 enrich rather than restrict the LLM's answer, and remediation retrieval should depend on
 the decision, since containment steps fit TP incidents, not benign or
 false ones. 
@@ -1121,8 +1128,8 @@ is 20.2\%, reflecting a mild train--test shift, and a new organization
 needs recalibration on local labels. E3 relies
 on a single LLM judge without human validation, and its rubric is
 partly subjective. Finally, an adversary may delete
-logs to induce early closure; R4 and condition C3 treat such gaps as
-signals rather than as evidence of benignity.
+logs to induce early closure; R4 and C3 are designed to treat such gaps
+as signals, but this is untested.
 
 % =====================================================================
 %  V. CONCLUSION (W--Z)
@@ -1136,10 +1143,10 @@ which fuses ML probabilities, ATT\&CK and kill-chain knowledge, and LLM
 reasoning, and escalates by explicit rules.
 
 % [A2Z:X]
-The design excels where alert volume is high, evidence is incomplete,
-and attacks progress through several stages: rule-based sufficiency
-prevents premature closure, risk rules guarantee that late-stage
-incidents reach an analyst (Proposition~\ref{prop:safe}), and a single
+The design targets high alert volume, incomplete evidence, and
+multi-stage attacks: rule-based sufficiency is meant to prevent premature
+closure, risk rules, when enabled, send every incident they flag to an
+analyst (Proposition~\ref{prop:safe}), and a single
 threshold controls the workload--safety trade-off
 (Proposition~\ref{prop:mono}).
 
@@ -1149,8 +1156,9 @@ confidence escalation cuts the TP miss rate from 25.5\% to 18.0\% at
 12.0\% escalation; a conformal threshold on $p_{TP}$ controls the
 expected MR with about 40\% fewer escalations at MR 10--18\%. An LLM
 alone is not a usable triage model on anonymized evidence (macro-F1
-0.127), but its disagreements with the classifier lower MR from 27.0\%
-to 18.9\% while escalating 8.0\% of a 150-incident sample. In ATT\&CK
+0.127). On 150 incidents, its disagreements with the classifier lower MR
+from 27.0\% to 18.9\% at 8.0\% escalation, but the conformal threshold
+does so without an LLM at 6.0\%. In ATT\&CK
 mapping, retrieval was the bottleneck, and labeled past alerts raise
 its recall@10 from 0.43 to 0.94. In reports, retrieval made
 recommendations traceable but less tailored, and the agent's LLM steps
@@ -1163,8 +1171,8 @@ charge of the hard cases. The main limitations are the anonymized,
 single-vendor training data, the residual risk of LLM errors, and the
 low precision of category-based kill-chain rules on GUIDE. Future work
 will (1) calibrate each risk rule against an environment's labels before
-it may force escalation, (2) evaluate the planner's multi-step
-investigation on raw logs, (3) extend the knowledge base to ATT\&CK for
+it may force escalation, (2) implement the planner and
+sufficiency test and evaluate them on raw logs, (3) extend the knowledge base to ATT\&CK for
 ICS for industrial IoT, and (4) study analyst trust and complacency in a
 live SOC deployment.
 

@@ -78,6 +78,7 @@ openspec validate --all --strict          # 驗證所有規格
 bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Agent（驗證 50、測試 150）
 ../.venv/bin/python experiments/e1g_agent_eval.py             # E1：Agent 評估
 ../.venv/bin/python experiments/e1i_conformal.py              # E1 補充：Conformal 升級門檻（不需 LLM）
+../.venv/bin/python experiments/e1j_llm_vs_conformal.py       # E1 補充：LLM 衝突升級 vs. Conformal（讀快取，不呼叫 API）
 ../.venv/bin/python experiments/e2_attack_mapping.py          # E2：ATT&CK 對應
 ../.venv/bin/python experiments/e2b_hybrid_retrieval.py       # E2 補充：檢索器比較（不需 LLM；需 rank-bm25）
 ../.venv/bin/python experiments/e4_report_quality.py          # 論文 E3：報告品質
@@ -95,6 +96,7 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 | :--- | :--- | :--- | :--- |
 | E1 | 分級與升級（GUIDE 303k 測試事件；LLM 部分 150 個） | `e1c`–`e1g` | GBDT Macro-F1 0.780；信心升級 MR 25.5% → 18.0%（ER 12.0%）；純 LLM F1 0.127；Agent MR 27.0% → 18.9%（ER 8.0%） |
 | E1 補充 | Conformal 升級門檻（單獨的 GBDT，303k 測試事件） | `e1i_conformal.py` | 目標漏判率 10%／15%／20% 時，測試 MR 10.0%／14.9%／20.2%，ER 15.7%／9.5%／4.2%；同目標的信心升級 ER 需 25.6%／17.5%／9.4%。代價是自動處理的正確率較低（目標 15% 時 81.4% vs. 86.5%） |
+| E1 補充 | LLM 衝突升級 vs. 不用 LLM 的 Conformal（同 150 個事件） | `e1j_llm_vs_conformal.py` | MR 同為 18.9%，Agent ER 8.0%、Conformal（α = 0.20）ER 6.0%；差異不顯著，沒有證據顯示 LLM 衝突比 p_TP 門檻更好 |
 | E2 | ATT&CK 對應（365 個告警） | `e2_attack_mapping.py` | Technique F1：LLM 0.307、LLM+RAG 0.248、類別先驗 0.409、detector 查表 0.930；瓶頸是檢索召回 |
 | E2 補充 | 檢索器比較（同 365 個告警，只測檢索） | `e2b_hybrid_retrieval.py` | Recall@10：dense 0.432、BM25 0.212、dense+BM25 0.355、相似的已標註歷史告警（不用 detector 當查詢鍵）0.937；接上 LLM 的 F1 尚未測 |
 | E3 | 報告品質（50 個事件，LLM judge） | `e4_report_quality.py` | RAG：建議附來源 46% → 91%，但可執行性 −0.40、無根據說法 +0.36；未做人工評分 |
@@ -124,6 +126,6 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 - **A**：國安局 2025 年每日約 263 萬次侵擾；IBM 2026 外洩平均成本 499 萬美元、247 天。
 - **B**：ML 分級缺攻擊鏈脈絡；LLM 推理策略漏判 ≥ 40.4% 且易過早結案；自動化自滿。
 - **C**：AI SOC Analyst Agent，對事件做 TP / BP / FP 分級並明確決定何時交給人。
-- **D**：ReAct Planner + `IsSufficient` + GBDT/SHAP + ATT&CK/NIST RAG + R1–R5 + 證據融合與升級。
+- **D**：ReAct Planner + `IsSufficient`（兩者為設計，尚未實作）+ GBDT/SHAP + ATT&CK/NIST RAG + R1–R5 + 證據融合與升級。
 - **E**：Microsoft GUIDE（707,108 起事件、5,769 個組織）；E1–E4 + 消融，與多數類別、detector 規則、純 GBDT、純 LLM 比較。
-- **F**：GBDT Macro-F1 0.780，信心升級 MR 25.5% → 18.0%（ER 12.0%）；純 LLM 把 98% 判為 TP，Agent 以 8.0% 升級率把 MR 從 27.0% 降到 18.9%。
+- **F**：GBDT Macro-F1 0.780，Conformal 門檻 MR 25.5% → 14.9%（ER 9.5%）；純 LLM 把 98% 判為 TP，Agent 以 8.0% 升級率把 MR 從 27.0% 降到 18.9%，但不用 LLM 的 Conformal 門檻以 6.0% 就達到相同 MR。

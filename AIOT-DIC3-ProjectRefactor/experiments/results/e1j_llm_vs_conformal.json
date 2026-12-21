@@ -1,0 +1,110 @@
+{
+ "n": 150,
+ "n_tp": 37,
+ "methods": {
+  "agent_conflict": {
+   "mr": 0.1892,
+   "er": 0.08,
+   "missed_tp": 7,
+   "escalated": 12
+  },
+  "conformal_0.05": {
+   "mr": 0.027,
+   "er": 0.2667,
+   "missed_tp": 1,
+   "escalated": 40
+  },
+  "conformal_0.1": {
+   "mr": 0.0541,
+   "er": 0.1867,
+   "missed_tp": 2,
+   "escalated": 28
+  },
+  "conformal_0.15": {
+   "mr": 0.0811,
+   "er": 0.1267,
+   "missed_tp": 3,
+   "escalated": 19
+  },
+  "conformal_0.2": {
+   "mr": 0.1892,
+   "er": 0.06,
+   "missed_tp": 7,
+   "escalated": 9
+  },
+  "conformal_0.25": {
+   "mr": 0.2703,
+   "er": 0.0,
+   "missed_tp": 10,
+   "escalated": 0
+  },
+  "ptp_same_er": {
+   "mr": 0.1622,
+   "er": 0.08,
+   "missed_tp": 6,
+   "escalated": 12
+  }
+ },
+ "paired_diff_vs_agent": {
+  "conformal_0.05": {
+   "mr_ci95": [
+    -0.2903,
+    -0.05
+   ],
+   "er_ci95": [
+    0.1133,
+    0.26
+   ]
+  },
+  "conformal_0.1": {
+   "mr_ci95": [
+    -0.2571,
+    -0.0303
+   ],
+   "er_ci95": [
+    0.0467,
+    0.1733
+   ]
+  },
+  "conformal_0.15": {
+   "mr_ci95": [
+    -0.2162,
+    -0.0244
+   ],
+   "er_ci95": [
+    -0.0067,
+    0.1
+   ]
+  },
+  "conformal_0.2": {
+   "mr_ci95": [
+    -0.1026,
+    0.1111
+   ],
+   "er_ci95": [
+    -0.0667,
+    0.0267
+   ]
+  },
+  "conformal_0.25": {
+   "mr_ci95": [
+    0.0,
+    0.1765
+   ],
+   "er_ci95": [
+    -0.1267,
+    -0.04
+   ]
+  },
+  "ptp_same_er": {
+   "mr_ci95": [
+    -0.1471,
+    0.0909
+   ],
+   "er_ci95": [
+    -0.0533,
+    0.0533
+   ]
+  }
+ }
+}

@@ -525,6 +525,21 @@ ExCyTIn-Bench 需要 Docker + MySQL 與約 NT$80–150 的 API 費用，且論�
 - **保證是「平均」不是「每次」**：單次抽樣的 MR 超過 α 的比例約 25–63%。若需要高機率保證，可改用 RCPS / Learn-then-Test。
 - **可交換性的限制**：驗證集來自 GUIDE train 檔、測試集來自 test 檔。α = 0.20 時測試 MR 為 20.2%，略高於 α，顯示兩者有輕微分布差異。換到新組織（org 切分）時可交換性不成立，需要用新組織的標註重新校準（見 Limitations）。
 
+### E1j LLM 衝突升級 vs. Conformal 門檻（2026-12-21）
+
+由 `experiments/e1j_llm_vs_conformal.py` 產生，在 E1f 同一批 150 個測試事件（37 個 TP）上比較，不呼叫 API。λ 取自 E1i，以完整驗證集校準。結果見 `experiments/results/e1j_llm_vs_conformal.json`。
+
+| 升級方式 | MR | ER |
+|---|---|---|
+| Agent（ML/LLM 衝突，E1g 選出的設定） | 18.9% | 8.0% |
+| Conformal，α = 0.20（不用 LLM） | 18.9% | 6.0% |
+| Conformal，α = 0.15（不用 LLM） | 8.1% | 12.7% |
+| p_TP 最高的 12 個非 TP 標籤（與 Agent 同樣件數，事後比較） | 16.2% | 8.0% |
+
+觀察：
+- 與 α = 0.20 及同件數版本相比，配對 bootstrap 95% 區間都包含 0，差異不顯著；**沒有證據顯示 LLM 衝突比 p_TP 門檻更適合用來升級**。LLM 的角色定位為解釋與報告。
+- 實測的 Agent 關閉 R1–R5，也沒有 Planner 與 `IsSufficient`（視為成立），因此命題 2 不適用於這個操作點。論文已照此修正。
+
 ### E2b 混合檢索：ATT&CK 對應的召回率（2026-12-09）
 
 由 `experiments/e2b_hybrid_retrieval.py` 產生，在 E2 同一批 365 個告警上比較檢索器（不呼叫 LLM）。結果見 `experiments/results/e2b_hybrid_retrieval.json`、`e2b_retrieved.csv`。Dense 結果直接讀 `e2_sample.csv`，Recall@10 = 0.4316，與 E2 相同。
@@ -575,3 +590,4 @@ ExCyTIn-Bench 需要 Docker + MySQL 與約 NT$80–150 的 API 費用，且論�
 | v1.1 | 2026-11-27 | §13 加入 E2（ATT&CK v20.1 知識庫與對應）、E4（報告品質，LLM judge）、E5（成本） |
 | v1.2 | 2026-11-27 | §13 加入消融實驗；決定不做 E3（ExCyTIn），論文實驗重新編號 |
 | v1.3 | 2026-12-09 | §13 加入 E1i（Conformal Risk Control 升級）與 E2b（混合檢索，不含 LLM）；requirements 加入 rank-bm25 |
+| v1.4 | 2026-12-21 | §13 加入 E1j（LLM 衝突升級 vs. Conformal）；論文註明 Planner 與 `IsSufficient` 未實作、命題 2 需啟用規則 |
