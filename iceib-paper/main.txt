@@ -926,8 +926,7 @@ $-0.66$ to $-0.16$) and found more unsupported claims ($+0.36$ per
 report, CI 0.18--0.56). Generic mitigations of the retrieved
 techniques displaced incident-specific steps: for the 37 incidents the
 agent labeled benign or false, actionability fell from 4.22 to 3.73,
-as the judge asked for detector tuning rather than hardening. Human scoring of the same
-100 reports, prepared as a blind sheet, is pending.
+as the judge asked for detector tuning rather than hardening.
 
 % [A2Z:U]
 % Values: experiments/results/e5_cost.json (Gemini list prices checked 2026-11-27)
@@ -1120,7 +1119,7 @@ escalation on conflict reduce but do not remove this risk. The
 conformal bound assumes exchangeability: at $\alpha=0.20$ the test MR
 is 20.2\%, reflecting a mild train--test shift, and a new organization
 needs recalibration on local labels. E3 relies
-on an LLM judge until the human scores are in, and its rubric is
+on a single LLM judge without human validation, and its rubric is
 partly subjective. Finally, an adversary may delete
 logs to induce early closure; R4 and condition C3 treat such gaps as
 signals rather than as evidence of benignity.

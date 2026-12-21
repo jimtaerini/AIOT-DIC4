@@ -97,7 +97,7 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 | E1 補充 | Conformal 升級門檻（單獨的 GBDT，303k 測試事件） | `e1i_conformal.py` | 目標漏判率 10%／15%／20% 時，測試 MR 10.0%／14.9%／20.2%，ER 15.7%／9.5%／4.2%；同目標的信心升級 ER 需 25.6%／17.5%／9.4%。代價是自動處理的正確率較低（目標 15% 時 81.4% vs. 86.5%） |
 | E2 | ATT&CK 對應（365 個告警） | `e2_attack_mapping.py` | Technique F1：LLM 0.307、LLM+RAG 0.248、類別先驗 0.409、detector 查表 0.930；瓶頸是檢索召回 |
 | E2 補充 | 檢索器比較（同 365 個告警，只測檢索） | `e2b_hybrid_retrieval.py` | Recall@10：dense 0.432、BM25 0.212、dense+BM25 0.355、相似的已標註歷史告警（不用 detector 當查詢鍵）0.937；接上 LLM 的 F1 尚未測 |
-| E3 | 報告品質（50 個事件，LLM judge） | `e4_report_quality.py` | RAG：建議附來源 46% → 91%，但可執行性 −0.40、無根據說法 +0.36；人工評分待填 |
+| E3 | 報告品質（50 個事件，LLM judge） | `e4_report_quality.py` | RAG：建議附來源 46% → 91%，但可執行性 −0.40、無根據說法 +0.36；未做人工評分 |
 | E4 | 成本 | `e5_cost.py` | Agent 每事件約 US$0.005、12.6 秒；E1–E3 全部 1,368 次呼叫共 US$2.06 |
 | 消融 | 移除 ⑤、⑥、升級、LLM | `e1h_ablation.py` | 移除分析模組 F1 0.734 → 0.156；移除規則無影響；移除升級 MR 27.0% |
 
