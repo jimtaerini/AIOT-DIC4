@@ -521,8 +521,7 @@ vector store for retrieval. Playbooks distilled from NIST SP~800-61
 Rev.~3 and D3FEND are part of the design but not implemented; the report
 prompt only refers to the NIST guidance. Table~\ref{tab:rules} lists the kill-chain
 risk rules; later stages imply higher risk~\cite{sadlek2025,garcia2025rosca}.
-The rules flag \texttt{high\_risk} and bias toward escalation but never
-assign a label on their own.
+The rules flag \texttt{high\_risk} and, when enabled, force escalation.
 
 \begin{table}[t]
 % [A2Z:PH]
@@ -723,9 +722,8 @@ closed automatically.
 % [A2Z:Q]
 Table~\ref{tab:exp} lists the four experiments and the ablation. The
 primary metrics are the TP miss rate $\mathrm{MR}$ and the escalation
-rate $\mathrm{ER}$ defined in Section~\ref{sec:design}; we also report
-macro-F1, technique- and tactic-level F1 for ATT\&CK mapping, rubric
-scores for report quality, and tokens and latency per incident.
+rate $\mathrm{ER}$ defined in Section~\ref{sec:design}; the
+table gives the others.
 The planner loop and $\textsc{IsSufficient}$ are not implemented yet and
 are left to future work.
 
@@ -740,8 +738,8 @@ are left to future work.
 \toprule
 \textbf{Exp.} & \textbf{Data} & \textbf{Comparison} & \textbf{Metrics} \\
 \midrule
-E1 Triage & GUIDE & Baselines (i)--(iv) & Macro-F1, P/R, MR, ER \\
-E2 ATT\&CK & GUIDE (annotated) & LLM vs.\ LLM+RAG & Technique/tactic P, R \\
+E1 Triage & GUIDE & Baselines (i)--(iv) & F1, TP recall, MR, ER \\
+E2 ATT\&CK & GUIDE (annotated) & LLM vs.\ LLM+RAG & Technique/tactic F1 \\
 E3 Report & 50 sampled incidents & Without RAG & Rubric scores \\
 E4 Cost & E1--E3 & -- & Tokens, latency \\
 Ablation & GUIDE & Remove \textcircled{5}, \textcircled{6}, or escalation rules & As E1 \\
@@ -836,7 +834,8 @@ escalation budget.
 Table~\ref{tab:e1} reports E1 on the incident split, and
 Fig.~\ref{fig:mr-er} shows the MR--ER trade-off obtained by sweeping
 $\tau$. Without escalation, the GBDT reaches a macro-F1 of 0.780 and
-misses 25.3\% of TP incidents, against 57.9\% for the detector rule.
+misses 25.3\% of TP incidents (mean of three seeds), against 57.9\% for
+the detector rule.
 Generalization to unseen organizations is much harder: on the
 organization split the GBDT macro-F1 drops to 0.477 (detector rule
 0.426), while the time split stays close to the incident split (0.765).
@@ -863,9 +862,9 @@ the mean MR is 14.5--14.6\% at a mean ER of 29\%, 24\%, and 20\%. This
 holds on average, not for every organization.
 
 % [A2Z:U]
-In Fig.~\ref{fig:mr-er}, with $\tau=0.50$, selected on
-validation under a 20\% escalation budget, MR falls from 25.5\% to 18.0\% at
-ER 12.0\%.
+Escalation results use seed 0 (MR 25.5\%). With $\tau=0.50$, selected on
+validation under a 20\% escalation budget, MR falls to 18.0\% at ER
+12.0\%.
 The kill-chain rules, however, add little on GUIDE: R1 fires on 15.0\% of
 validation incidents, but only 7.0\% of them are TP (base rate
 20.4\%), because GUIDE's Exfiltration category is dominated by benign
@@ -1066,8 +1065,8 @@ point ($\tau=0$) escalates only on ML--LLM conflict.}
 
 \begin{table}[t]
 % [A2Z:U]
-\caption{Triage Results on GUIDE (Incident Split). MR Counts Only TP
-Incidents That Are Not Escalated}
+\caption{Triage Results on GUIDE (Incident Split). Macro-F1 and TP Recall
+Use All Labels; MR Counts Only TP Incidents Not Escalated}
 \label{tab:e1}
 \centering
 \footnotesize
@@ -1081,8 +1080,10 @@ Incidents That Are Not Escalated}
 Majority class        & 0.219 & 0.000 & 1.000 & -- \\
 Detector FP-rate rule & 0.675 & 0.421 & 0.579 & -- \\
 GBDT only             & 0.780 & 0.747 & 0.253 & -- \\
-% experiments/results/e1e_rules_escalation.json (seed 0; tau chosen on validation, ER <= 20%; TP recall = 1 - MR)
-GBDT + escalation ($\tau{=}0.50$) & -- & 0.820 & 0.180 & 0.120 \\
+% experiments/results/e1e_rules_escalation.json (seed 0; tau chosen on validation, ER <= 20%); macro-F1 and TP recall: e1_results.json, seed 0
+GBDT + escalation ($\tau{=}0.50$) & 0.780 & 0.745 & 0.180 & 0.120 \\
+% experiments/results/e1i_conformal.json (seed 0)
+GBDT + conformal ($\alpha{=}0.15$) & 0.780 & 0.745 & 0.149 & 0.095 \\
 \midrule
 \multicolumn{5}{@{}l}{\textit{Random 150-incident test sample (37 TP, 73 BP, 40 FP)}} \\
 % experiments/results/e1g_agent_eval.json (gemini-3.8-flash; agent: w_ml = 0.9, tau = 0, chosen on 50 val incidents)
