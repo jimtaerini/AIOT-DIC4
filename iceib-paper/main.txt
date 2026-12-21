@@ -136,12 +136,12 @@ big data security
 % [A2Z:G]
 Cyberattacks have become a daily threat to national infrastructure and
 the economy. Taiwan's National Security Bureau reported an average of
-about 2.63 million intrusion attempts per day against the country's
+about 2.63 million Chinese intrusion attempts per day against the country's
 critical infrastructure in 2025, a 6\% increase over 2024~\cite{nsb2026}.
 Intrusions often go unnoticed: the global median attacker dwell time
 rose from 11 to 14 days in 2025~\cite{mtrends2026}, and the average
 cost of a data breach reached a record US\$4.99 million, with 247 days
-from breach to containment~\cite{ibm2026}. Organizations that make
+to identify and contain it~\cite{ibm2026}. Organizations that make
 extensive use of AI and automation save US\$1.93 million on average and
 shorten this lifecycle by 65 days~\cite{ibm2026}.
 
@@ -1250,7 +1250,8 @@ Taipei, Taiwan, Oct. 2025, pp. 30--37, doi: 10.1145/3733826.3762680.
 \bibitem{lekssays2025} A. Lekssays, U. Shukla, H. T. Sencar, and
 M. R. Parvez, ``TechniqueRAG: Retrieval augmented generation for
 adversarial technique annotation in cyber threat intelligence text,''
-in \emph{Findings Assoc. Comput. Linguist. (ACL)}, 2025.
+in \emph{Findings Assoc. Comput. Linguist. (ACL)}, 2025,
+pp. 20913--20926.
 
 \bibitem{wei2025cortex} B. Wei, Y. S. Tay, H. Liu, J. Pan, K. Luo,
 Z. Zhu, and C. Jordan, ``CORTEX: Collaborative LLM agents for
