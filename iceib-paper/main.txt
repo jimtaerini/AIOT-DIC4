@@ -176,25 +176,21 @@ decisions that are evidence-based, explainable, and aware of when a
 human must decide?}
 
 % [A2Z:I]
-Existing solutions fall into four groups, from older to newer and from
-simple to complex: (1) ML triage and prioritization trained on real
-incidents~\cite{freitas2024cgr,freitas2026aip}; (2) domain-knowledge
-methods that grade severity with kill-chain rules or attack
-graphs~\cite{sadlek2025,garcia2025rosca} or map text to ATT\&CK
-techniques~\cite{lekssays2025}; (3) LLM agents that investigate and
-explain alerts~\cite{wei2025cortex,tsegai2026,wu2025excytin}; and
-(4) human-factors studies of how analysts triage and trust
+Existing solutions fall into five groups, from old to new and simple to
+complex: (1) fixed rules and indicators~\cite{strom2018,alahmadi2022};
+(2) ML triage trained on real
+incidents~\cite{freitas2024cgr,freitas2026aip}; (3) domain-knowledge
+methods based on kill chains or
+ATT\&CK~\cite{sadlek2025,garcia2025rosca,lekssays2025}; (4) LLM agents
+that investigate and explain
+alerts~\cite{wei2025cortex,tsegai2026,wu2025excytin}; and (5) studies
+of how analysts triage and trust
 tools~\cite{tilbury2026,kersten2025,banstola2026}.
 
 % [A2Z:J]
-Each group has clear strengths and gaps. ML triage is accurate and
-cheap at scale but judges similarity to past incidents rather than
-attack-chain meaning. Kill-chain methods grade severity well but are
-not combined with learned classifiers or LLM reasoning. LLM agents
-investigate flexibly but miss attacks and stop too early. Human-factors
-work shows that verifiable output is what earns trust, yet most systems
-output only a verdict. None of them makes \emph{when to hand over to a
-human} an explicit, checkable part of the design.
+Each group solves one part of the problem (Table~\ref{tab:swot}), but
+most systems output only a verdict, and none makes \emph{when to hand
+over to a human} an explicit, checkable part of the design.
 
 % [A2Z:K]
 Our design is driven by five SOC mental models: (M1) \emph{assume
@@ -219,72 +215,102 @@ with the escalation rate, with ablations of each module.
 \end{itemize}
 
 % [A2Z:L]
-The rest of this paper is organized as follows.
 Section~\ref{sec:related} reviews related work,
-Section~\ref{sec:design} presents the proposed design,
-Section~\ref{sec:exp} reports the experiments, and
-Section~\ref{sec:concl} concludes the paper.
+Section~\ref{sec:design} presents the design, Section~\ref{sec:exp}
+reports the experiments, and Section~\ref{sec:concl} concludes.
 
 % =====================================================================
 %  II. RELATED WORK (M--O)
 % =====================================================================
 \section{Related Work}\label{sec:related}
 
+% [A2Z:M]
+We review the five groups from oldest and simplest to newest and most
+complex.
+
+\subsection{Rule- and Indicator-Based Triage}
+% [A2Z:M]
+The oldest approach ranks alerts by fixed rules. The Pyramid of
+Pain~\cite{bianco2013} orders indicators by how costly they are for an
+attacker to change, and MITRE ATT\&CK~\cite{strom2018} gives a shared
+vocabulary of adversary behaviors. Analysts, however, see such rules as
+the main source of false positives, which they estimate at up to
+99\%~\cite{alahmadi2022}.
+
 \subsection{ML Alert Triage and Prioritization}
 % [A2Z:M]
-Microsoft's Copilot Guided Response (CGR)~\cite{freitas2024cgr} uses ML
-to recommend similar incidents, a TP/BP/FP label, and remediation, and
-released GUIDE, the largest public set of real incidents labeled by
-customer analysts; its internal triage evaluation reached a macro-F1
-of 0.87. AIP~\cite{freitas2026aip} later adapted BM25 into a
+Supervised models learn from analyst labels. Microsoft's Copilot Guided
+Response (CGR)~\cite{freitas2024cgr} recommends similar incidents, a
+TP/BP/FP label, and remediation, reaching an internal macro-F1 of 0.87,
+and released GUIDE, the largest public set of real incidents labeled by
+customer analysts. AIP~\cite{freitas2026aip} later adapted BM25 into a
 query-free, cross-tenant ranking of incident queues with 92.8\%
-Precision@10 in expert evaluation.
+Precision@10 in expert evaluation. Data leakage and label errors often
+inflate such results~\cite{arp2022,engelen2021}.
 
 \subsection{Domain Knowledge Integration}
 % [A2Z:M]
-Sadlek \emph{et al.}~\cite{sadlek2025} map alert sequences onto
-kill-chain attack graphs and grade severity by the furthest stage
-reached (AUC 0.95). ROSCA~\cite{garcia2025rosca} correlates alerts into
-cases scored by ATT\&CK tactic progression. TechniqueRAG~\cite{lekssays2025}
-annotates threat-intelligence text with ATT\&CK techniques via
-retrieval and reranking, but targets reports rather than SOC alerts.
-NIST SP~800-61 Rev.~3~\cite{nist80061r3} reorganizes incident response
+These methods add attack semantics. Sadlek \emph{et
+al.}~\cite{sadlek2025} map alert sequences onto kill-chain attack graphs
+and grade severity by the furthest stage reached (AUC 0.95).
+ROSCA~\cite{garcia2025rosca} correlates alerts into cases scored by
+ATT\&CK tactic progression. TechniqueRAG~\cite{lekssays2025} annotates
+threat-intelligence text with ATT\&CK techniques via retrieval and
+reranking, but targets reports rather than SOC alerts. NIST
+SP~800-61 Rev.~3~\cite{nist80061r3} reorganizes incident response
 around the CSF~2.0 functions.
 
 \subsection{LLM Agents for Investigation}
 % [A2Z:M]
-CORTEX~\cite{wei2025cortex} splits triage across collaborating LLM
-agents, raising the actionable-alert F1 from 0.66 to 0.78 at about 5.7
-times the token cost. Tsegai \emph{et al.}~\cite{tsegai2026} showed that
-five reasoning strategies all missed $\geq$40.4\% of attack alerts;
-their AIDA design adds challenger and judge agents, cutting misses to
-3.1\% while escalating 18.4\% of alerts. ExCyTIn-Bench~\cite{wu2025excytin}
-evaluates investigation over 57 log tables and 7{,}542 questions, and
-CyberSOCEval~\cite{deason2025} finds that test-time scaling helps less
-on security analysis than on code and math.
+ReAct~\cite{yao2023react} interleaves reasoning with tool calls and
+underlies most SOC agents. CORTEX~\cite{wei2025cortex} splits triage
+across collaborating LLM agents, raising the actionable-alert F1 from
+0.66 to 0.78 at about 5.7 times the token cost.
+ExCyTIn-Bench~\cite{wu2025excytin} evaluates investigation over 57 log
+tables and 7{,}542 questions, and CyberSOCEval~\cite{deason2025} finds
+that test-time scaling helps less on security analysis than on code and
+math. Tsegai \emph{et al.}~\cite{tsegai2026} showed that five reasoning
+strategies all missed $\geq$40.4\% of attack alerts; their AIDA design
+adds challenger and judge agents, cutting misses to 3.1\% while
+escalating 18.4\% of alerts.
 
-\subsection{SOC Practice and Human Factors}
+\subsection{Human-in-the-Loop and Risk-Controlled Escalation}
 % [A2Z:M]
-Surveys list operational validation, robustness, generalization, and
-consistent evaluation as open problems~\cite{ndichu2026,habibzadeh2025}.
-Automation complacency was observed among 696 analysts, and systematic
-verification mitigates it~\cite{tilbury2026}. Escalated alerts lead
-Tier-1 analysts to collect more varied evidence~\cite{kersten2025}, and
-a 14-month deployment found that verifiability, not accuracy, drove
-adoption~\cite{banstola2026}. Evaluation pitfalls such as leakage and
-label errors are common in ML security
-research~\cite{arp2022,engelen2021}.
+The newest work studies the hand-over to people. Escalated alerts lead
+Tier-1 analysts to collect more varied evidence~\cite{kersten2025};
+automation complacency was observed among 696 analysts, and systematic
+verification mitigates it~\cite{tilbury2026}; and a 14-month deployment
+found that verifiability, not accuracy, drove
+adoption~\cite{banstola2026}. From machine learning, conformal risk
+control~\cite{angelopoulos2024crc} bounds the expected value of any
+monotone loss with a finite-sample guarantee and can therefore set a
+deferral threshold, but none of the SOC works above uses it. Surveys
+list operational validation, robustness, generalization, and consistent
+evaluation as open problems~\cite{ndichu2026,habibzadeh2025}.
 
 \subsection{New Trends and Research Gap}
 % [A2Z:N]
 The field is moving from single-model verdicts toward agentic
-investigation with human oversight~\cite{tsegai2026,banstola2026}.
+investigation with human oversight, and from accuracy toward
+verifiability and a controlled hand-over~\cite{tsegai2026,banstola2026}.
 What is still missing is an agent that (i) takes its class
 probabilities from an ML model trained on real analyst labels,
 (ii) enforces ATT\&CK and kill-chain knowledge as hard constraints,
-(iii) escalates through explicit, checkable rules, and (iv) is
-evaluated reproducibly on public data. Table~\ref{tab:compare} contrasts
-our design with AIDA, the closest prior work.
+(iii) escalates through explicit, checkable rules with a bound on missed
+attacks, and (iv) is evaluated reproducibly on public data.
+
+% [A2Z:N]
+The proposed agent addresses this gap with five novel elements: (1) a
+GBDT trained on analyst labels sets the label, and the LLM's
+disagreement is used only to escalate; (2) escalation conditions are
+checkable, with proved effects on the miss rate
+(Propositions~\ref{prop:mono} and~\ref{prop:safe}); (3) an optional
+conformal threshold bounds the expected miss rate, tested here on the
+GBDT alone; (4) ATT\&CK and NIST knowledge enter as rules and cited
+retrieval; and (5) evaluation uses leakage-free splits of public data.
+Table~\ref{tab:compare} contrasts the design with AIDA, the closest
+prior work; the trade-offs are not directly comparable because the
+datasets differ.
 
 \begin{table}[t]
 % [A2Z:N]
@@ -297,35 +323,45 @@ our design with AIDA, the closest prior work.
 \toprule
 \textbf{Aspect} & \textbf{AIDA~\cite{tsegai2026}} & \textbf{This work} \\
 \midrule
-Who labels & LLM reasoning, challenge, and judge agents
+Who labels & LLM reasoning, challenger, and judge agents
 & GBDT trained on real labels; the LLM never labels alone \\
 Knowledge & Implicit in the LLM
 & ATT\&CK KB and kill-chain rules as constraints \\
 Escalation & Decided by a judge LLM
-& Checkable rules: confidence, conflict, risk, sufficiency \\
+& Checkable conditions with proofs and a conformal MR bound \\
 Data & One data family (AIT-LDSv2)
 & GUIDE: 1M incidents from 6.1k orgs \\
+Trade-off & Misses 3.1\% at 18.4\% escalation
+& Agent: MR 18.9\% at ER 8.0\% (150 incidents); GBDT alone with conformal threshold: MR 14.9\% at ER 9.5\% (303k) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Summary}
 % [A2Z:O]
-Table~\ref{tab:swot} organizes the four groups by strengths,
-weaknesses, opportunities for our design, and threats in practice.
+Table~\ref{tab:swot} organizes the five groups by strengths,
+weaknesses, opportunities for our design, and threats in practice. The
+proposed agent uses the strength of each group to cover the weakness of
+another.
 
 \begin{table*}[t]
 % [A2Z:O]
-\caption{SWOT Summary of Existing Approaches}
+\caption{SWOT Summary of Existing Approaches (Oldest to Newest)}
 \label{tab:swot}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{2.0cm}p{2.2cm}p{2.9cm}p{3.1cm}p{3.1cm}p{3.0cm}@{}}
+\begin{tabular}{@{}p{2.0cm}p{2.3cm}p{2.8cm}p{3.1cm}p{3.1cm}p{3.0cm}@{}}
 \toprule
 \textbf{Group} & \textbf{Representative works} & \textbf{Strengths}
 & \textbf{Weaknesses} & \textbf{Opportunities} & \textbf{Threats} \\
 \midrule
+Rules and indicators & \cite{bianco2013}, \cite{strom2018}, \cite{alahmadi2022}
+& Simple, fast, fully auditable
+& Up to 99\% false positives; no learning from labels
+& Keep rules as hard, checkable escalation conditions
+& Rules age as attackers adapt; alert fatigue \\
+\addlinespace
 ML triage & CGR~\cite{freitas2024cgr}, AIP~\cite{freitas2026aip}
 & Accurate, cheap, deployed at scale
 & Judges similarity, not attack-chain meaning; vendor data
@@ -335,20 +371,20 @@ ML triage & CGR~\cite{freitas2024cgr}, AIP~\cite{freitas2026aip}
 Domain knowledge & \cite{sadlek2025}, ROSCA~\cite{garcia2025rosca}, TechniqueRAG~\cite{lekssays2025}
 & Transparent, auditable severity by kill-chain stage
 & Rules or graphs only; not combined with ML or LLM; text, not alerts
-& Encode stages as features and hard escalation rules
-& Hand-written rules age; incomplete ATT\&CK annotations \\
+& Encode stages as features and escalation rules; cite sources
+& Categories may not reflect attack progress; incomplete ATT\&CK annotations \\
 \addlinespace
 LLM agents & CORTEX~\cite{wei2025cortex}, AIDA~\cite{tsegai2026}, ExCyTIn~\cite{wu2025excytin}
 & Investigate flexibly; explain in natural language
-& Miss $\geq$40.4\% of attacks; close early on empty results; costly
-& Use for planning, evidence integration, and reports
+& Miss $\geq$40.4\% of attacks or over-call TP; close early; costly
+& Use for planning, evidence integration, reports, and disagreement signals
 & Hallucination; prompt injection; anonymized fields carry no semantics \\
 \addlinespace
-Human factors & \cite{tilbury2026}, \cite{kersten2025}, \cite{banstola2026}
-& Show what analysts need: context and verifiability
-& Most systems output a verdict without a hand-over design
-& Explicit escalation with reasons and evidence chains
-& Automation complacency; alert fatigue from over-escalation \\
+Human-in-the-loop and risk control & \cite{kersten2025}, \cite{tilbury2026}, \cite{banstola2026}, \cite{angelopoulos2024crc}
+& Show what analysts need (context, verifiability); finite-sample bounds
+& Most systems lack a hand-over design; bounds rarely applied to SOC
+& Explicit escalation with reasons and a conformal bound on missed attacks
+& Automation complacency; over-escalation; bounds fail under shift \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -367,18 +403,16 @@ and a status of either \texttt{AUTO\_TRIAGED} or
 acceptable escalation rate.
 
 % [A2Z:PB]
-\emph{Background.} The design builds on real analyst labels in GUIDE,
-on ATT\&CK as the shared vocabulary of adversary behavior, and on
-NIST SP~800-61 Rev.~3 for response. It focuses on Tier-1 triage, where
-most alerts are handled and where errors cost the most time.
+\emph{Background.} The design builds on analyst labels in GUIDE,
+ATT\&CK, and NIST SP~800-61 Rev.~3, and focuses on Tier-1 triage, where
+most alerts are handled.
 
 % [A2Z:PC]
 \emph{Rationale.} Each failure mode in Section~\ref{sec:related} gets a
-targeted cure: a learned classifier supplies stable probabilities that
-an LLM cannot read from anonymized fields; kill-chain rules add the
-stage semantics ML lacks; rule-based sufficiency stops premature
-closure (M1); and explicit escalation keeps a human in charge of the
-hard cases (M3, M5).
+targeted cure: a learned classifier supplies stable probabilities,
+kill-chain rules add stage semantics, rule-based sufficiency stops
+premature closure (M1), and explicit escalation keeps a human in charge
+of the hard cases (M3, M5).
 
 \subsection{Architecture}
 % [A2Z:PD]
@@ -450,10 +484,9 @@ escalate.}
 \end{figure}
 
 % [A2Z:PG]
-Fig.~\ref{fig:arch} shows how the elements interact. The planner is
-the only element that calls tools; the fusion module is the only one
-that decides; and every arrow back to the analyst carries evidence
-with its source.
+In Fig.~\ref{fig:arch}, only the planner calls tools and only the
+fusion module decides; every result returned to the analyst carries
+evidence with its source.
 
 \subsection{How the Design Goals Are Achieved}
 % [A2Z:PH]
@@ -539,6 +572,22 @@ and is otherwise marked \texttt{NEEDS\_HUMAN\_REVIEW} with its reasons.
 If a risk rule fires and $p_{TP}\ge\tau_{safety}$, the label is raised
 to TP (M3).
 
+% [A2Z:PI]
+\emph{Risk-controlled variant.} When a target miss rate $\alpha$ is
+given, the test $\mathit{conf}\ge\tau$ in (\ref{eq:esc}) is replaced by
+$\hat{y}=\mathrm{TP}\vee p_{TP}<\lambda$, so a BP or FP label is
+escalated once $p_{TP}\ge\lambda$. Conformal risk
+control~\cite{angelopoulos2024crc} sets $\lambda$ on $n$ labeled TP
+incidents not used for training, whose miss rate under this test alone
+is $\hat{R}_n(\lambda)$:
+\begin{equation}
+\hat{\lambda}=\max\Bigl\{\lambda:
+\frac{n\hat{R}_n(\lambda)+1}{n+1}\le\alpha\Bigr\}.
+\label{eq:crc}
+\end{equation}
+If these and new TP incidents are exchangeable, the expected miss rate
+is at most $\alpha$; the other terms of (\ref{eq:esc}) can only lower it.
+
 \begin{algorithm}[t]
 % [A2Z:PI]
 \caption{SOC Triage Agent}
@@ -616,15 +665,12 @@ lateral-movement targets.
 
 \subsection{Key Points and Evaluation Roadmap}
 % [A2Z:PK]
-The key points of the design are: probabilities come from a model
-trained on real labels; domain knowledge acts as a constraint, not a
-suggestion; stopping and escalation are rules that can be audited; and
-every conclusion carries its evidence.
+In short, probabilities come from real labels, domain knowledge acts as
+a constraint, stopping and escalation are auditable rules, and every
+conclusion carries its evidence.
 % [A2Z:PL]
-Section~\ref{sec:exp} evaluates these points by comparing the agent
-with single-method baselines, sweeping $\tau$ to trace the
-miss-rate--escalation trade-off, and ablating the classifier, the
-knowledge module, and the escalation rules.
+Section~\ref{sec:exp} tests these points against single-method
+baselines, by sweeping $\tau$, and by ablation.
 
 \subsection{Analytical Properties}
 % [A2Z:PM]
@@ -677,12 +723,8 @@ for automation.
 Table~\ref{tab:exp} lists the four experiments and the ablation. The
 primary metrics are the TP miss rate $\mathrm{MR}$ and the escalation
 rate $\mathrm{ER}$ defined in Section~\ref{sec:design}; we also report
-macro-F1, per-class precision and recall, technique- and tactic-level
-precision and recall for ATT\&CK mapping, rubric scores for report
-quality (correctness, evidence completeness, actionability; human and
-LLM-as-judge), and tokens and latency per incident. Because LLM calls
-are paid, LLM-dependent experiments use fixed random samples of the
-test split, and the other methods are re-scored on the same sample.
+macro-F1, technique- and tactic-level F1 for ATT\&CK mapping, rubric
+scores for report quality, and tokens and latency per incident.
 The planner's multi-step investigation on raw logs, for example on
 ExCyTIn-Bench~\cite{wu2025excytin}, is left to future work.
 
@@ -710,13 +752,9 @@ Ablation & GUIDE & Remove \textcircled{5}, \textcircled{6}, or escalation rules 
 % [A2Z:R]
 E1 compares the agent with (i) majority class, (ii) a per-detector
 historical-FP-rate rule, (iii) GBDT only, and (iv) LLM only without the
-knowledge base. E2 compares LLM mapping with and without retrieval,
-against two non-LLM references: the most frequent technique set of the
-alert's category and of its detector in the training data, E3
-compares reports with and without retrieval, and the ablation removes
-the classifier
-(\textcircled{5}), the knowledge module (\textcircled{6}), or the
-escalation rules in turn.
+knowledge base. E2 adds two non-LLM references: the most frequent
+technique set of the alert's category and of its detector in the
+training data.
 
 \subsection{Setup}
 % [A2Z:S]
@@ -763,10 +801,9 @@ techniques, 44 mitigations), embedded with \texttt{gemini-embedding-001}
 and searched by cosine similarity; every retrieved passage carries its
 technique or mitigation ID as source. The LLM is Gemini 3.8 Flash
 (temperature 0, low thinking effort, JSON output against a fixed
-schema). Because each LLM judgment is a paid API call, the LLM methods
-are evaluated on random samples of 50 validation and 150 test
-incidents (natural class mix, fixed seeds), and every other method is
-re-scored on the same 150 incidents. In this E1 run the agent sees the
+schema). Because LLM calls are paid, the LLM methods are evaluated on random
+samples of 50 validation and 150 test incidents (natural class mix,
+fixed seeds), and every other method is re-scored on the same 150. In this E1 run the agent sees the
 evidence summary, the GBDT probabilities, the five largest SHAP
 contributions, the five most similar training incidents with their
 labels, and the rules that fired; ATT\&CK retrieval is evaluated
@@ -786,10 +823,8 @@ E1 we search $w_{ml}\in\{0,0.1,\dots,1\}$, $\tau\in\{0\}\cup\{0.50,0.55,\dots,0.
 R1--R5, only R2--R5, or no rule forces escalation, with
 $\tau_{safety}=0.3$ and the LLM confidence mapping
 $\{0.5,0.7,0.9\}$ fixed. The threshold
-$\tau$ is swept over $[0.50,0.95]$ in steps of 0.05; by
-Proposition~\ref{prop:mono} this traces a monotone
-$\mathrm{MR}$--$\mathrm{ER}$ curve, and we select the lowest-MR point
-whose ER stays within an escalation budget set with analysts.
+$\tau$ is chosen as the lowest-MR point whose ER stays within a 20\%
+escalation budget.
 
 \subsection{Results}
 % [A2Z:U]
@@ -806,8 +841,7 @@ detectors and alert titles, whereas kill-chain features such as tactic
 count and furthest stage rank only 29th--34th of 81 features. The
 model thus judges similarity to past incidents rather than attack-chain
 position, which is why the risk rules of Table~\ref{tab:rules} act
-outside it. Among five nearest training incidents, 74\% share the true
-label of the queried incident.
+outside it.
 
 % [A2Z:U]
 Fig.~\ref{fig:mr-er} shows that confidence escalation alone already
@@ -823,6 +857,20 @@ Adding R1--R5 therefore raises ER by 13--15 points at every $\tau$
 while lowering MR by at most 0.3 points.
 
 % [A2Z:U]
+% Values: experiments/results/e1i_conformal.json, e1i_curve.csv (GBDT seed 0; 14,445 validation TP incidents for calibration)
+Confidence escalation also escalates BP--FP hesitations, even when
+$p_{TP}$ is low. The risk-controlled variant (\ref{eq:crc}), tested on
+the GBDT alone and calibrated on validation TPs, does not. Its test MR
+stays close to the target $\alpha$: 10.0\%, 14.9\%, and 20.2\% for
+$\alpha=0.10$, 0.15, and 0.20, at ER 15.7\%, 9.5\%, and 4.2\%.
+Confidence escalation tuned to the same targets needs ER 25.6\%,
+17.5\%, and 9.4\% (Fig.~\ref{fig:mr-er}). The price is lower accuracy
+on auto-triaged incidents (81.4\% vs.\ 86.5\% at $\alpha=0.15$), as
+fewer BP--FP errors are escalated. With only 50--100 calibration TPs,
+the uncorrected threshold exceeds $\alpha\le0.20$ on average, the
+conformal one never does.
+
+% [A2Z:U]
 % Values: experiments/results/e1g_agent_eval.json (gemini-3.8-flash; 150 test incidents: 37 TP, 73 BP, 40 FP)
 The lower block of Table~\ref{tab:e1} compares the LLM methods with the
 GBDT on the same 150 test incidents. The LLM alone labels 147 of the
@@ -830,8 +878,7 @@ GBDT on the same 150 test incidents. The LLM alone labels 147 of the
 its macro-F1 is only 0.127: without labels or base rates, anonymized
 evidence and the instruction to assume breach push every incident
 toward TP. Given the ML outputs and similar cases, the LLM's own label
-agrees with the GBDT on 138 of 150 incidents (macro-F1 0.735); on the 12
-disagreements it is right three times and the GBDT four times. The
+agrees with the GBDT on 138 of 150 incidents. The
 selected agent ($w_{ml}=0.9$, $\tau=0$, no rule escalation) therefore
 keeps the GBDT's labels (macro-F1 0.734 vs.\ 0.739) and uses the
 disagreement only to escalate: MR falls from 27.0\% to 18.9\% at ER
@@ -840,9 +887,7 @@ reach MR 16.2\%. When $\tau$ is raised, the agent's MR--ER curve
 (Fig.~\ref{fig:mr-er}) stays at or slightly below that of the GBDT,
 for example MR 5.4\% at ER 32.7\% versus 34.7\%. All 95\% bootstrap
 intervals overlap (agent MR 6.9--32.4\%, GBDT 12.8--41.7\%), so with 37
-TP incidents the gain is suggestive rather than significant. The
-agent's prompts average 754 input and 104 output tokens, and a call
-takes 4.9~s.
+TP incidents the gain is suggestive rather than significant. 
 % [A2Z:U]
 % Values: experiments/results/e2_attack_mapping.json, e2_sample.csv
 Table~\ref{tab:e2} reports E2. Neither LLM setting beats the
@@ -854,11 +899,14 @@ property of the detector (1.13 distinct sets per detector), a
 relation that anonymization hides from the LLM. Retrieval hurt rather
 than helped: the ten retrieved techniques contain a true technique for
 only 52\% of alerts, and the LLM chose only from the list in 94\% of
-cases. Where retrieval hit, the RAG setting slightly outscored the
-LLM alone (F1 0.430 vs.\ 0.415); where it missed, it collapsed (0.029
-vs.\ 0.178). Neither setting produced an ID that does not exist in
+cases. Where retrieval missed, F1 collapsed (0.029 vs.\ 0.178). Neither setting produced an ID that does not exist in
 ATT\&CK v20.1. Retrieval, not the LLM, is thus the bottleneck, and on
 anonymized alerts retrieved candidates must not restrict the answer.
+% Values: experiments/results/e2b_hybrid_retrieval.json (same 365 alerts, retrieval only, no LLM)
+A retrieval-only follow-up agrees: BM25 (recall@10 0.212) and its
+fusion with dense retrieval (0.355) trail dense alone (0.432), whereas
+ranking techniques by similar labeled training alerts, without the
+detector, reaches 0.937; its end-to-end F1 is not yet measured.
 
 % [A2Z:U]
 % Values: experiments/results/e4_report_quality.json, e4_scores.csv (writer gemini-3.8-flash, judge gemini-4-hydrogen)
@@ -878,9 +926,7 @@ $-0.66$ to $-0.16$) and found more unsupported claims ($+0.36$ per
 report, CI 0.18--0.56). Generic mitigations of the retrieved
 techniques displaced incident-specific steps: for the 37 incidents the
 agent labeled benign or false, actionability fell from 4.22 to 3.73,
-as the judge asked for detector tuning rather than hardening. Where no
-technique was recorded, the retrieved ones also invited unsupported
-mappings (1.12 vs.\ 0.74 unsupported claims). Human scoring of the same
+as the judge asked for detector tuning rather than hardening. Human scoring of the same
 100 reports, prepared as a blind sheet, is pending.
 
 % [A2Z:U]
@@ -889,22 +935,17 @@ In E4, the agent's LLM steps per incident, one reasoning call (754
 input and 132 output tokens) and one RAG report (1{,}679 and 726),
 cost US\$0.005 at Gemini 3.8 Flash prices until December 2026
 (US\$0.010 from January 2027) and take 12.6~s; the GBDT, SHAP, and
-retrieval steps add little. No paid call needed a retry, and all
-1{,}368 calls of E1--E3, including the judge, cost US\$2.06.
+retrieval steps add little.
 
 % [A2Z:U]
 % Values: experiments/results/e1h_ablation.json (150 test incidents; each variant tuned on the 50 validation incidents)
-Table~\ref{tab:abl} reports the ablation on the same 150 test
-incidents, with every variant re-tuned on validation. Removing the
-analytics module (\textcircled{5}) is the most damaging: without the
-GBDT, SHAP, and similar incidents, the LLM labels 132 of 150 incidents
-as TP and macro-F1 falls from 0.734 to 0.156. Removing the knowledge
-module (\textcircled{6}), whose rules the selected agent does not use
-for escalation, leaves the labels unchanged and raises ER only from
-8.0\% to 9.3\%. Removing escalation leaves the labels intact but raises
-MR from 18.9\% to 27.0\%. Removing the LLM reasoning step leaves the
-GBDT with confidence escalation, which reaches a similar MR (16.2\%)
-only at more than twice the ER (17.3\%).
+Table~\ref{tab:abl} reports the ablation, with every variant re-tuned
+on validation. Removing the analytics module (\textcircled{5}) is the
+most damaging: the LLM then labels 132 of 150 incidents as TP. Removing
+the knowledge module (\textcircled{6}) leaves the labels unchanged and
+raises ER only slightly, removing escalation raises MR to 27.0\%, and
+removing the LLM leaves the GBDT with confidence escalation, which
+reaches a similar MR only at more than twice the ER.
 
 \begin{table}[t]
 % [A2Z:U]
@@ -986,6 +1027,10 @@ LLM + RAG ($K{=}10$)    & 0.248 & 0.342 & 0.654 \\
 \addplot[thick, orange, dashed, mark=square*, mark size=1.1pt] coordinates
   {(14.7,25.3) (26.7,17.8) (34.9,12.8) (43.3,7.9) (47.4,6.4) (50.7,5.4) (54.1,4.7) (57.8,3.8) (61.7,2.8) (67.0,1.7) (77.2,0.2)};
 \addlegendentry{GBDT + confidence + R1--R5}
+% experiments/results/e1i_curve.csv (test, tp_score policy, lambda = 0.50..0.02)
+\addplot[thick, violet, mark=x, mark size=1.6pt] coordinates
+  {(0.0,25.5) (0.8,24.4) (2.2,22.6) (6.0,18.4) (11.2,13.5) (18.9,7.6) (21.5,5.9) (24.5,4.4) (28.5,3.0) (36.9,1.2) (45.2,0.2)};
+\addlegendentry{GBDT + $p_{TP}$ escalation (conformal $\lambda$)}
 \addplot[only marks, mark=triangle*, mark size=2.2pt, black] coordinates {(0,57.9)};
 \addlegendentry{Detector FP-rate rule}
 \addplot[only marks, mark=o, mark size=3pt, red, thick] coordinates {(12.0,18.0)};
@@ -996,13 +1041,11 @@ LLM + RAG ($K{=}10$)    & 0.248 & 0.342 & 0.654 \\
 \addlegendentry{Agent, LLM fusion (150-incident sample)}
 \end{axis}
 \end{tikzpicture}
-\caption{TP miss rate versus escalation rate on the GUIDE test set
-(incident split) as the confidence threshold $\tau$ rises from 0.50 to
-0.95. Blue and orange curves use all 303k test incidents without an
-LLM; the green curve is the agent on the 150-incident sample, whose
-left-most point ($\tau=0$) escalates only on ML--LLM conflict. As
-Proposition~\ref{prop:mono} predicts, raising $\tau$ increases ER and
-never increases MR.}
+\caption{TP miss rate versus escalation rate on the GUIDE incident split
+as $\tau$ rises from 0.50 to 0.95 (violet: $\lambda$ from 0.50 to 0.02).
+The green curve is the agent on the 150-incident sample; the other
+curves use all 303k test incidents without an LLM. The left-most green
+point ($\tau=0$) escalates only on ML--LLM conflict.}
 \label{fig:mr-er}
 \end{figure}
 
@@ -1043,24 +1086,18 @@ Confidence escalation lowers MR monotonically as $\tau$ rises
 (Proposition~\ref{prop:mono}), so a SOC can pick its operating point
 from Fig.~\ref{fig:mr-er}. The kill-chain rules, in contrast, expose a
 gap between domain knowledge and data. Proposition~\ref{prop:safe}
-still holds, since every incident that fires R1--R5 reaches an analyst,
-but on GUIDE that guarantee is expensive: incidents categorized as
-Exfiltration or Impact are mostly benign or false positives, so R1
-alone escalates 15\% of incidents, whose TP share (7.0\%) is below the
-base rate. This suggests that a detection category records what a
-product's rule looks for rather than how far an adversary has progressed. We
-therefore keep R1--R5 unchanged for comparability and report this as a
-finding: kill-chain rules should be validated against each
-environment's labels before they are allowed to force escalation.
+still holds, but on GUIDE that guarantee is expensive: R1 alone
+escalates 15\% of incidents, whose TP share is below the base rate. A
+detection category thus records what a product's rule looks for rather
+than how far an adversary has progressed, and kill-chain rules should be
+validated against each environment's labels before they may force
+escalation.
 
 % [A2Z:V]
 The LLM results verify the reason for fusion rather than a gain in
-accuracy. Alone, the LLM is safe but useless: it misses few TPs only
-because it calls almost everything TP, and an analyst would have to
-review every incident. Inside the agent it adds little to the labels,
-but its disagreement with the ML is a cheap and informative escalation
-signal: at ER 8.0\% the agent misses fewer TPs than the GBDT does at
-ER 17.3\%, which supports condition C2. The agent still misses seven
+accuracy. Alone, the LLM is safe but useless, since an analyst would
+have to review every incident. Inside the agent it adds little to the
+labels, but its disagreement with the ML is a cheap escalation signal. The agent still misses seven
 TP incidents on which the GBDT and the LLM agree on the same benign or
 false label; only a higher $\tau$ catches them.
 
@@ -1068,12 +1105,10 @@ false label; only a higher $\tau$ catches them.
 E2 and E3 verify the knowledge module only in part. Retrieved
 knowledge makes most recommendations traceable to valid mitigation
 IDs, but on anonymized alerts it narrowed the mapping and diluted the
-advice. Retrieval should therefore enrich rather than
-restrict the LLM's answer, and remediation retrieval should depend on
+advice. Retrieval should therefore draw on labeled past alerts and
+enrich rather than restrict the LLM's answer, and remediation retrieval should depend on
 the decision, since containment steps fit TP incidents, not benign or
-false ones. The ablation confirms the division of labor: the
-classifier carries the labels, the LLM's disagreement makes escalation
-cheaper, and on GUIDE the kill-chain rules add nothing beyond them.
+false ones. 
 
 % [A2Z:V]
 Several threats qualify these results. GUIDE is anonymized and comes
@@ -1081,7 +1116,10 @@ from one vendor ecosystem, which limits LLM semantic reasoning and
 generalization; the organization-held-out split partially
 addresses this. LLMs may hallucinate mappings or actions;
 retrieval with citations, cross-checking with the ML output, and
-escalation on conflict reduce but do not remove this risk. E3 relies
+escalation on conflict reduce but do not remove this risk. The
+conformal bound assumes exchangeability: at $\alpha=0.20$ the test MR
+is 20.2\%, reflecting a mild train--test shift, and a new organization
+needs recalibration on local labels. E3 relies
 on an LLM judge until the human scores are in, and its rubric is
 partly subjective. Finally, an adversary may delete
 logs to induce early closure; R4 and condition C3 treat such gaps as
@@ -1093,11 +1131,10 @@ signals rather than as evidence of benignity.
 \section{Conclusion}\label{sec:concl}
 
 % [A2Z:W]
-SOC triage is overwhelmed by alerts, and neither ML classifiers nor
-LLM agents alone know when a decision should go to a human. This paper
-proposed the AI SOC Analyst Agent, which fuses ML probabilities,
-ATT\&CK and kill-chain knowledge, and LLM reasoning, and escalates by
-explicit rules.
+Neither ML classifiers nor LLM agents alone know when a triage decision
+should go to a human. This paper proposed the AI SOC Analyst Agent,
+which fuses ML probabilities, ATT\&CK and kill-chain knowledge, and LLM
+reasoning, and escalates by explicit rules.
 
 % [A2Z:X]
 The design excels where alert volume is high, evidence is incomplete,
@@ -1108,18 +1145,17 @@ threshold controls the workload--safety trade-off
 (Proposition~\ref{prop:mono}).
 
 % [A2Z:Y]
-On Microsoft GUIDE, the classifier reaches a macro-F1 of 0.780 and
+On Microsoft GUIDE, the classifier reaches a macro-F1 of 0.780, and
 confidence escalation cuts the TP miss rate from 25.5\% to 18.0\% at
-12.0\% escalation. An LLM alone is not a usable triage model on
-anonymized evidence (macro-F1 0.127), but fused with the classifier its
-disagreements lower MR from 27.0\% to 18.9\% while escalating 8.0\% of
-a 150-incident sample, at about 750 prompt tokens per incident.
-In ATT\&CK mapping, retrieval was the bottleneck: the retrieved
-techniques missed the true one for 48\% of alerts, and the LLM rarely
-looked beyond them. In reports, retrieval made recommendations
-traceable but less tailored, and the agent's LLM steps cost about
-US\$0.005 per incident. The ablation shows that the classifier carries
-the labels: without it, macro-F1 falls from 0.734 to 0.156.
+12.0\% escalation; a conformal threshold on $p_{TP}$ controls the
+expected MR with about 40\% fewer escalations at MR 10--18\%. An LLM
+alone is not a usable triage model on anonymized evidence (macro-F1
+0.127), but its disagreements with the classifier lower MR from 27.0\%
+to 18.9\% while escalating 8.0\% of a 150-incident sample. In ATT\&CK
+mapping, retrieval was the bottleneck, and labeled past alerts raise
+its recall@10 from 0.43 to 0.94. In reports, retrieval made
+recommendations traceable but less tailored, and the agent's LLM steps
+cost about US\$0.005 per incident.
 
 % [A2Z:Z]
 In conclusion, turning SOC domain principles into checkable decision
@@ -1128,11 +1164,10 @@ charge of the hard cases. The main limitations are the anonymized,
 single-vendor training data, the residual risk of LLM errors, and the
 low precision of category-based kill-chain rules on GUIDE. Future work
 will (1) calibrate each risk rule against an environment's labels before
-it may force escalation, (2) add queue prioritization, (3) extend the
-knowledge base to ATT\&CK for ICS for industrial IoT, and (4) study
-analyst trust and complacency in a live SOC deployment. The
-planner's multi-step investigation on raw logs has not yet been
-evaluated and is the next step.
+it may force escalation, (2) evaluate the planner's multi-step
+investigation on raw logs, (3) extend the knowledge base to ATT\&CK for
+ICS for industrial IoT, and (4) study analyst trust and complacency in a
+live SOC deployment.
 
 % =====================================================================
 \begin{thebibliography}{00}
@@ -1225,10 +1260,6 @@ a security operations center,'' arXiv:2609.06250, 2026.
 (updated Jan. 2014). [Online]. Available:
 https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html
 
-\bibitem{deason2025} L. Deason \emph{et al.}, ``CyberSOCEval:
-Benchmarking LLMs capabilities for malware analysis and threat
-intelligence reasoning,'' arXiv:2509.20166, 2025.
-
 \bibitem{arp2022} D. Arp \emph{et al.}, ``Dos and don'ts of machine
 learning in computer security,'' in \emph{Proc. 31st USENIX Security
 Symp.}, 2022, pp. 3971--3988.
@@ -1242,6 +1273,14 @@ pp. 7--12, doi: 10.1109/SPW53761.2021.00009.
 K. Narasimhan, and Y. Cao, ``ReAct: Synergizing reasoning and acting in
 language models,'' in \emph{Proc. Int. Conf. Learn. Represent.
 (ICLR)}, 2023.
+
+\bibitem{deason2025} L. Deason \emph{et al.}, ``CyberSOCEval:
+Benchmarking LLMs capabilities for malware analysis and threat
+intelligence reasoning,'' arXiv:2509.20166, 2025.
+
+\bibitem{angelopoulos2024crc} A. N. Angelopoulos, S. Bates, A. Fisch,
+L. Lei, and T. Schuster, ``Conformal risk control,'' in \emph{Proc.
+Int. Conf. Learn. Represent. (ICLR)}, 2024.
 
 \end{thebibliography}
 

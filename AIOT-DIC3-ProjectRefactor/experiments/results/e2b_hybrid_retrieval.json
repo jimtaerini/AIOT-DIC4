@@ -1,0 +1,225 @@
+{
+ "n_alerts": 365,
+ "detector_seen_share": 0.9808,
+ "rrf_k": 60,
+ "hybrid": "history top-5, then RRF(dense, bm25)",
+ "retrievers": {
+  "dense": {
+   "recall@1": 0.1297,
+   "parent_recall@1": 0.2121,
+   "hit@1": 0.2164,
+   "recall@3": 0.2096,
+   "parent_recall@3": 0.331,
+   "hit@3": 0.326,
+   "recall@5": 0.3074,
+   "parent_recall@5": 0.4199,
+   "hit@5": 0.4356,
+   "recall@10": 0.4316,
+   "parent_recall@10": 0.5458,
+   "hit@10": 0.5233,
+   "recall@10_minus_dense_ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "bm25": {
+   "recall@1": 0.0224,
+   "parent_recall@1": 0.0712,
+   "hit@1": 0.0274,
+   "recall@3": 0.0704,
+   "parent_recall@3": 0.1354,
+   "hit@3": 0.1014,
+   "recall@5": 0.1244,
+   "parent_recall@5": 0.1979,
+   "hit@5": 0.1753,
+   "recall@10": 0.212,
+   "parent_recall@10": 0.3363,
+   "hit@10": 0.3233,
+   "recall@10_minus_dense_ci95": [
+    -0.2705,
+    -0.17
+   ]
+  },
+  "dense+bm25": {
+   "recall@1": 0.095,
+   "parent_recall@1": 0.1548,
+   "hit@1": 0.1534,
+   "recall@3": 0.1603,
+   "parent_recall@3": 0.3009,
+   "hit@3": 0.2685,
+   "recall@5": 0.2332,
+   "parent_recall@5": 0.409,
+   "hit@5": 0.3534,
+   "recall@10": 0.3546,
+   "parent_recall@10": 0.501,
+   "hit@10": 0.4767,
+   "recall@10_minus_dense_ci95": [
+    -0.1063,
+    -0.0492
+   ]
+  },
+  "history": {
+   "recall@1": 0.7149,
+   "parent_recall@1": 0.7895,
+   "hit@1": 0.9781,
+   "recall@3": 0.9391,
+   "parent_recall@3": 0.9522,
+   "hit@3": 0.9918,
+   "recall@5": 0.9759,
+   "parent_recall@5": 0.9828,
+   "hit@5": 0.9918,
+   "recall@10": 0.9948,
+   "parent_recall@10": 0.9987,
+   "hit@10": 0.9973,
+   "recall@10_minus_dense_ci95": [
+    0.5156,
+    0.6057
+   ]
+  },
+  "hybrid": {
+   "recall@1": 0.7149,
+   "parent_recall@1": 0.7895,
+   "hit@1": 0.9781,
+   "recall@3": 0.9391,
+   "parent_recall@3": 0.9522,
+   "hit@3": 0.9918,
+   "recall@5": 0.9759,
+   "parent_recall@5": 0.9828,
+   "hit@5": 0.9918,
+   "recall@10": 0.9816,
+   "parent_recall@10": 0.9903,
+   "hit@10": 0.9945,
+   "recall@10_minus_dense_ci95": [
+    0.5015,
+    0.5925
+   ]
+  },
+  "rrf_all": {
+   "recall@1": 0.2668,
+   "parent_recall@1": 0.3335,
+   "hit@1": 0.3918,
+   "recall@3": 0.5093,
+   "parent_recall@3": 0.5815,
+   "hit@3": 0.6356,
+   "recall@5": 0.6364,
+   "parent_recall@5": 0.6926,
+   "hit@5": 0.7562,
+   "recall@10": 0.9069,
+   "parent_recall@10": 0.9302,
+   "hit@10": 0.9753,
+   "recall@10_minus_dense_ci95": [
+    0.4278,
+    0.5189
+   ]
+  },
+  "history_nodet": {
+   "recall@1": 0.5731,
+   "parent_recall@1": 0.7039,
+   "hit@1": 0.7808,
+   "recall@3": 0.7865,
+   "parent_recall@3": 0.8573,
+   "hit@3": 0.8521,
+   "recall@5": 0.8785,
+   "parent_recall@5": 0.8959,
+   "hit@5": 0.9205,
+   "recall@10": 0.9365,
+   "parent_recall@10": 0.9468,
+   "hit@10": 0.9589,
+   "recall@10_minus_dense_ci95": [
+    0.455,
+    0.5492
+   ]
+  },
+  "hybrid_nodet": {
+   "recall@1": 0.5731,
+   "parent_recall@1": 0.7039,
+   "hit@1": 0.7808,
+   "recall@3": 0.7865,
+   "parent_recall@3": 0.8573,
+   "hit@3": 0.8521,
+   "recall@5": 0.8785,
+   "parent_recall@5": 0.8959,
+   "hit@5": 0.9205,
+   "recall@10": 0.9035,
+   "parent_recall@10": 0.9273,
+   "hit@10": 0.9452,
+   "recall@10_minus_dense_ci95": [
+    0.422,
+    0.5149
+   ]
+  }
+ },
+ "by_detector_seen": {
+  "True": {
+   "n": 358,
+   "dense": {
+    "recall@10": 0.4316,
+    "hit@10": 0.5251
+   },
+   "bm25": {
+    "recall@10": 0.2049,
+    "hit@10": 0.3184
+   },
+   "dense+bm25": {
+    "recall@10": 0.3546,
+    "hit@10": 0.4777
+   },
+   "history": {
+    "recall@10": 0.9947,
+    "hit@10": 0.9972
+   },
+   "hybrid": {
+    "recall@10": 0.9813,
+    "hit@10": 0.9944
+   },
+   "rrf_all": {
+    "recall@10": 0.9065,
+    "hit@10": 0.9749
+   },
+   "history_nodet": {
+    "recall@10": 0.9352,
+    "hit@10": 0.9581
+   },
+   "hybrid_nodet": {
+    "recall@10": 0.9016,
+    "hit@10": 0.9441
+   }
+  },
+  "False": {
+   "n": 7,
+   "dense": {
+    "recall@10": 0.4286,
+    "hit@10": 0.4286
+   },
+   "bm25": {
+    "recall@10": 0.5714,
+    "hit@10": 0.5714
+   },
+   "dense+bm25": {
+    "recall@10": 0.3571,
+    "hit@10": 0.4286
+   },
+   "history": {
+    "recall@10": 1.0,
+    "hit@10": 1.0
+   },
+   "hybrid": {
+    "recall@10": 1.0,
+    "hit@10": 1.0
+   },
+   "rrf_all": {
+    "recall@10": 0.9286,
+    "hit@10": 1.0
+   },
+   "history_nodet": {
+    "recall@10": 1.0,
+    "hit@10": 1.0
+   },
+   "hybrid_nodet": {
+    "recall@10": 1.0,
+    "hit@10": 1.0
+   }
+  }
+ },
+ "seconds": 2
+}
