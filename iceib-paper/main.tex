@@ -448,34 +448,37 @@ collects analyst feedback.
 \begin{tikzpicture}[
   font=\scriptsize,
   box/.style={draw, rounded corners=2pt, align=center,
-              minimum width=1.9cm, minimum height=0.8cm, fill=gray!8},
+              minimum width=2.75cm, minimum height=0.8cm, fill=gray!8},
   db/.style={draw, align=center, minimum width=1.9cm,
              minimum height=0.55cm, fill=blue!6},
   arr/.style={-{Stealth[length=1.6mm]}, semithick},
   darr/.style={{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}, semithick}]
-\node[box] (u) {\textcircled{1} Analyst /\\Alert queue};
-\node[box, right=0.35cm of u] (q) {\textcircled{2} Input\\Incident / NL query};
-\node[box, right=0.35cm of q, fill=orange!12] (p)
+% fixed grid: columns x = 0, 3.1, 6.2; rows y = 0, -1.55, -2.55, -3.6
+\node[box] (u) at (0,0) {\textcircled{1} Analyst /\\Alert queue};
+\node[box] (q) at (3.1,0) {\textcircled{2} Input\\Incident / NL query};
+\node[box, fill=orange!12] (p) at (6.2,0)
      {\textcircled{3} Planner\\LLM + tool use};
-\node[box, below=0.75cm of q] (d) {\textcircled{4} Retrieval\\Evidence / SQL};
-\node[box, right=0.35cm of d] (a) {\textcircled{5} Analytics\\GBDT + SHAP + $k$NN};
-\node[box, right=0.35cm of a] (k) {\textcircled{6} Knowledge\\ATT\&CK RAG + rules};
-\node[db, below=0.35cm of d] (ds) {Incident data / logs};
-\node[db, below=0.35cm of k] (kb) {ATT\&CK STIX};
-\node[box, below=2.1cm of u, fill=green!10] (r)
+\node[box] (d) at (0,-1.55) {\textcircled{4} Retrieval\\Evidence / SQL};
+\node[box] (a) at (3.1,-1.55) {\textcircled{5} Analytics\\GBDT + SHAP + $k$NN};
+\node[box] (k) at (6.2,-1.55) {\textcircled{6} Knowledge\\ATT\&CK RAG + rules};
+\node[db] (ds) at (0,-2.55) {Incident data};
+\node[db] (kb) at (6.2,-2.55) {ATT\&CK STIX};
+\node[box, fill=green!10] (r) at (3.1,-3.6)
      {\textcircled{7} Evidence fusion\\Confidence \& escalation};
-\node[box, below=0.45cm of r] (o) {\textcircled{8} Report\\Dashboard};
+\node[box] (o) at (0,-3.6) {\textcircled{8} Report\\Dashboard};
 \draw[arr] (u) -- (q);
 \draw[arr] (q) -- (p);
-\draw[darr] (p) -- (d);
-\draw[darr] (p) -- (a);
+\draw[darr] (5.7,-0.4) -- (5.7,-0.78) -| (d.north);
+\draw[darr] (5.7,-0.4) -- (5.7,-0.78) -| (a.north);
 \draw[darr] (p) -- (k);
 \draw[arr] (d) -- (ds);
 \draw[arr] (k) -- (kb);
-\draw[arr] (a.south) |- (r.east);
+\draw[arr] (1.17,-1.95) -- (1.17,-3.0) -| (2.4,-3.2);
+\draw[arr] (a) -- (r);
+\draw[arr] (5.03,-1.95) |- (4.475,-3.45);
+\draw[arr] (p.east) -- (7.85,0) |- (4.475,-3.75);
 \draw[arr] (r) -- (o);
-\draw[arr, dashed] (o.west) -- ++(-0.25,0) |- node[pos=0.25, left, align=center]
-     {feed-\\back} (u.west);
+\draw[arr, dashed] (o.west) -- (-1.65,-3.6) -- node[rotate=90, anchor=south] {feedback} (-1.65,0) -- (u.west);
 \end{tikzpicture}%
 }
 \caption{Architecture of the AI SOC Analyst Agent. The planner
