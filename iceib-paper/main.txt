@@ -161,12 +161,11 @@ identity alerts, which makes triage a cross-domain big-data problem.
 
 % [A2Z:H]
 However, triage has become the bottleneck. Large SOCs hold hundreds of
-open incidents, yet queues are often ordered only by arrival time or
-coarse severity~\cite{freitas2026aip}, and the resulting alert fatigue
+open incidents, yet queues are often ordered by arrival time or coarse severity~\cite{freitas2026aip}, and the resulting alert fatigue
 buries real attacks~\cite{ndichu2026,habibzadeh2025}. Automation brings
 new risks: five mainstream tool-using LLM reasoning strategies all
-missed at least 40.4\% of attack-related alerts, most often by closing
-cases when a query returned no records~\cite{tsegai2026}; the best agent
+missed at least 40.4\% of attack-related alerts, and were especially prone to dismiss them when queries returned no
+records~\cite{tsegai2026}; the best agent
 on a threat-investigation benchmark reaches a reward of only
 0.606~\cite{wu2025excytin}; and higher automation leads analysts to
 monitor less~\cite{tilbury2026}. We therefore ask: \emph{can an AI agent
@@ -235,9 +234,8 @@ complex.
 The oldest approach ranks alerts by fixed rules. The Pyramid of
 Pain~\cite{bianco2013} orders indicators by how costly they are for an
 attacker to change, and MITRE ATT\&CK~\cite{strom2018} gives a shared
-vocabulary of adversary behaviors. Analysts, however, see such rules as
-the main source of false positives, which they estimate at up to
-99\%~\cite{alahmadi2022}.
+vocabulary of adversary behaviors. Analysts, however, blame loosely written signatures for many false
+positives, and one interviewee put their share at 99\%~\cite{alahmadi2022}.
 
 \subsection{ML Alert Triage and Prioritization}
 % [A2Z:M]
@@ -247,8 +245,8 @@ TP/BP/FP label, and remediation, reaching an internal macro-F1 of 0.87,
 and released GUIDE, the largest public set of real incidents labeled by
 customer analysts. AIP~\cite{freitas2026aip} later adapted BM25 into a
 query-free, cross-tenant ranking of incident queues with 92.8\%
-Precision@10 in expert evaluation. Data leakage and label errors often
-inflate such results~\cite{arp2022,engelen2021}.
+Precision@10 in expert evaluation. Data leakage often inflates such results~\cite{arp2022}, and label errors
+distort them~\cite{engelen2021}.
 
 \subsection{Domain Knowledge Integration}
 % [A2Z:M]
@@ -272,18 +270,16 @@ ExCyTIn-Bench~\cite{wu2025excytin} evaluates investigation over 57 log
 tables and 7{,}542 questions, and CyberSOCEval~\cite{deason2025} finds
 that test-time scaling helps less on security analysis than on code and
 math. Tsegai \emph{et al.}~\cite{tsegai2026} showed that five reasoning
-strategies all missed $\geq$40.4\% of attack alerts; their AIDA design
-adds challenger and judge agents, cutting misses to 3.1\% while
+strategies all missed $\geq$40.4\% of attack alerts; their AIDA design adds adversary and judge agents, cutting misses to 3.1\% while
 escalating 18.4\% of alerts.
 
 \subsection{Human-in-the-Loop and Risk-Controlled Escalation}
 % [A2Z:M]
 The newest work studies the hand-over to people. Escalated alerts lead
 Tier-1 analysts to collect more varied evidence~\cite{kersten2025};
-automation complacency was observed among 696 analysts, and systematic
-verification mitigates it~\cite{tilbury2026}; and a 14-month deployment
-found that verifiability, not accuracy, drove
-adoption~\cite{banstola2026}. From machine learning, conformal risk
+a survey of 696 analysts links automation to complacency, which
+systematic verification mitigates~\cite{tilbury2026}; and a 14-month field study found that accuracy alone was not enough for
+adoption and verifiability mattered most~\cite{banstola2026}. From machine learning, conformal risk
 control~\cite{angelopoulos2024crc} bounds the expected value of any
 monotone loss with a finite-sample guarantee and can therefore set a
 deferral threshold, but none of the SOC works above uses it. Surveys
@@ -325,7 +321,7 @@ datasets differ.
 \toprule
 \textbf{Aspect} & \textbf{AIDA~\cite{tsegai2026}} & \textbf{This work} \\
 \midrule
-Who labels & LLM reasoning, challenger, and judge agents
+Who labels & LLM strategist, adversary, and judge agents
 & GBDT trained on real labels; the LLM never labels alone \\
 Knowledge & Implicit in the LLM
 & ATT\&CK KB and kill-chain rules as constraints \\
@@ -360,7 +356,7 @@ another.
 \midrule
 Rules and indicators & \cite{bianco2013}, \cite{strom2018}, \cite{alahmadi2022}
 & Simple, fast, fully auditable
-& Up to 99\% false positives; no learning from labels
+& Many false positives; no learning from labels
 & Keep rules as hard, checkable escalation conditions
 & Rules age as attackers adapt; alert fatigue \\
 \addlinespace
