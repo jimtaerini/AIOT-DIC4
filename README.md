@@ -106,7 +106,7 @@ bash experiments/run_e1f_paid.sh 50 150                       # E1：LLM 與 Age
 | E2 | ATT&CK 對應（365 個告警） | `e2_attack_mapping.py` | Technique F1：LLM 0.307、LLM+RAG 0.248、類別先驗 0.409、detector 查表 0.930；瓶頸是檢索召回 |
 | E2 補充 | 檢索器比較（同 365 個告警，只測檢索） | `e2b_hybrid_retrieval.py` | Recall@10：dense 0.432、BM25 0.212、dense+BM25 0.355、相似的已標註歷史告警（不用 detector 當查詢鍵）0.937；接上 LLM 的 F1 尚未測 |
 | E3 | 報告品質（50 個事件，LLM judge） | `e4_report_quality.py` | RAG：建議附來源 46% → 91%，但可執行性 −0.40、無根據說法 +0.36；未做人工評分 |
-| E4 | 成本 | `e5_cost.py` | Agent 每事件約 US$0.005、12.6 秒；E1–E3 全部 1,368 次呼叫共 US$2.06 |
+| E4 | 成本 | `e5_cost.py` | Agent 每事件約 US$0.010（2027 年 1 月起；2026 年 12 月底前為 0.005）、12.6 秒；E1–E3 全部 1,368 次呼叫共 US$2.06 |
 | 消融 | 移除 ⑤、⑥、升級、LLM | `e1h_ablation.py` | 移除分析模組 F1 0.734 → 0.156；移除規則無影響；移除升級 MR 27.0% |
 
 程式檔名沿用舊編號（`e4_*` = 論文 E3、`e5_*` = 論文 E4）；ExCyTIn-Bench 調查實驗已決定不做（2026-11-27），列為未來工作。詳見 [`AIOT-DIC3-ProjectRefactor/DESIGN.md`](AIOT-DIC3-ProjectRefactor/DESIGN.md) §13。
