@@ -3,7 +3,7 @@
 資安監控中心（SOC）每天有大量警報，AI 可以幫忙判斷，但判斷錯了，真正的攻擊就會被放掉。
 本專題結合機器學習、MITRE ATT&CK 知識與大型語言模型（LLM），把資安事件分級，並且**明確決定哪些事件可以自動結案，哪些要交給分析師**。
 
-**[▶ 開啟 Demo 網站](https://jimtaerini.github.io/AIOT-DIC4/)** ・ **[▶ 觀看 10 分鐘影片](https://youtu.be/k-2kIrvhdKk)** ・ [簡報 PDF](slides/AI_SOC_Agent_9min.pdf) ・ [簡報 PowerPoint（含講稿）](slides/AI_SOC_Agent_9min.pptx) ・ [Word 講稿](slides/AI_SOC_Agent_script.docx) ・ [論文原始檔](iceib-paper/main.tex)
+**[▶ 開啟 Demo 網站](https://jimtaerini.github.io/AIOT-DIC4/)** ・ **[▶ 觀看 10 分鐘影片](https://youtu.be/k-2kIrvhdKk)** ・ [簡報 PDF](slides/AI_SOC_Agent_9min.pdf) ・ [簡報 PowerPoint（含講稿）](slides/AI_SOC_Agent_9min.pptx) ・ [論文原始檔](iceib-paper/main.tex)
 
 [![Demo 網站畫面：GBDT 與 LLM 判斷不同，事件因此升級給分析師](docs/demo.png)](https://jimtaerini.github.io/AIOT-DIC4/)
 
@@ -147,7 +147,7 @@ AIOT-DIC4/
 │   ├── index.html                         # 單頁網站，無外部相依套件
 │   ├── demo.png                           # README 用的網站截圖
 │   └── data.js                            # 由 experiments/build_demo_data.py 產生
-├── slides/                                # 9 分鐘簡報（.pptx 含講稿、.pdf）與 Word 講稿
+├── slides/                                # 9 分鐘簡報（.pptx 含講稿、.pdf）
 ├── video/VIDEO_BRIEF.md                   # 影片的早期企劃（成品請看 YouTube）
 ├── my_ref/                                # 寫作依據
 │   ├── README.md                          # 領域事實摘要：論文數字與主張的唯一來源
