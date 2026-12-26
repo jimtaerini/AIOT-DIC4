@@ -3,7 +3,7 @@
 資安監控中心（SOC）每天有大量警報，AI 可以幫忙判斷，但判斷錯了，真正的攻擊就會被放掉。
 本專題結合機器學習、MITRE ATT&CK 知識與大型語言模型（LLM），把資安事件分級，並且**明確決定哪些事件可以自動結案，哪些要交給分析師**。
 
-**[▶ 開啟 Demo 網站](https://jimtaerini.github.io/AIOT-DIC4/)** ・ **[▶ 觀看 10 分鐘影片](https://youtu.be/k-2kIrvhdKk)** ・ [簡報 PDF](slides/AI_SOC_Agent_9min.pdf) ・ [簡報 PowerPoint（含講稿）](slides/AI_SOC_Agent_9min.pptx) ・ [論文原始檔](iceib-paper/main.tex)
+**[▶ 開啟 Demo 網站](https://jimtaerini.github.io/AIOT-DIC4/)** ・ **[▶ 觀看 10 分鐘影片](https://youtu.be/k-2kIrvhdKk)** ・ [簡報 PDF](slides/AI_SOC_Agent_9min.pdf) ・ [簡報 PowerPoint（含講稿）](slides/AI_SOC_Agent_9min.pptx) ・ [論文 PDF](iceib-paper/AI_SOC_Agent_paper.pdf) ・ [論文原始檔](iceib-paper/main.tex)
 
 [![Demo 網站畫面：GBDT 與 LLM 判斷不同，事件因此升級給分析師](docs/demo.png)](https://jimtaerini.github.io/AIOT-DIC4/)
 
@@ -140,6 +140,7 @@ AIOT-DIC4/
 │   ├── experiments/ (+ results/)          # 實驗程式與結果檔（論文數字的唯一來源）
 │   └── openspec/changes/build-soc-triage-agent/   # 系統實作與實驗的規格
 ├── iceib-paper/                           # 論文
+│   ├── AI_SOC_Agent_paper.pdf             # 論文草稿 PDF（8 頁）
 │   ├── main.tex                           # IEEEtran 論文原始檔（Overleaf 編譯）
 │   ├── main.txt                           # main.tex 的逐位元組副本
 │   └── check_a2z.py                       # A2Z / 章節 / 引用 / 同步 / 投稿阻礙檢查
